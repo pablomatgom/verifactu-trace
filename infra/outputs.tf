@@ -60,3 +60,8 @@ output "api_url" {
   description = "Base address of the API: the gateway, on port 80."
   value       = "http://${module.compute.public_ip}"
 }
+
+output "github_actions_role_arn" {
+  description = "Role that the CD workflow assumes. It goes in the AWS_ROLE_ARN secret of the repository."
+  value       = module.cicd.role_arn
+}

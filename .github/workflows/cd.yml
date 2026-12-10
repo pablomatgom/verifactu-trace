@@ -1,0 +1,231 @@
+name: CD
+
+# Continuous deployment: after the CI passes on `main`, the images of that commit are deployed on
+# the instance in AWS, as long as the infrastructure still matches the code.
+#
+#   CI passes --> audit (terraform plan) --+--> deploy (Systems Manager) --> smoke test
+#                 images (Docker workflow) -+
+#
+# It only runs when the repository variable CD_ENABLED is `true`: the infrastructure is destroyed
+# between sessions to save money, and without it the audit would fail on every merge.
+
+on:
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
+    branches: [main]
+  # Deploys the current `main` by hand, for example after reconciling a drift.
+  workflow_dispatch:
+
+# One deployment at a time, and a newer one waits instead of cancelling the one in progress.
+concurrency:
+  group: cd
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: eu-north-1
+  # In a `workflow_run` run, `github.sha` is the last commit of `main`, not data of the run that
+  # triggered this one. The jobs only go on when that commit is the one that passed the CI (see
+  # the `if` of each job), so the code that is checked out and deployed is the tested one.
+  SHA: ${{ github.sha }}
+
+jobs:
+  # The CI says the code is right; this waits for the images of the same commit to be in GHCR.
+  images:
+    name: Images are published
+    if: >-
+      vars.CD_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_sha == github.sha)
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      actions: read
+    steps:
+      - name: Wait for the Docker workflow of the commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for attempt in $(seq 1 70); do
+            runs=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow docker.yml --commit "$SHA" \
+              --event push --json status,conclusion)
+            if [ "$(jq '[.[] | select(.conclusion == "success")] | length' <<< "$runs")" -gt 0 ]; then
+              echo "The images of ${SHA::7} are published"
+              exit 0
+            fi
+            if [ "$(jq 'length' <<< "$runs")" -gt 0 ] \
+              && [ "$(jq '[.[] | select(.status != "completed")] | length' <<< "$runs")" -eq 0 ]; then
+              echo "The Docker workflow failed for ${SHA::7}: there is nothing to deploy"
+              exit 1
+            fi
+            echo "Waiting for the Docker workflow of ${SHA::7} ($attempt/70)"
+            sleep 20
+          done
+          echo "The images were not published in time"
+          exit 1
+
+  # The Reconciler pattern in the pipeline: compare what is in AWS with the code before touching it.
+  # `-detailed-exitcode` makes `terraform plan` answer 0 (nothing to change), 1 (error) or 2
+  # (there are differences). With differences the deployment stops: either somebody changed the
+  # infrastructure by hand (drift) or the code changed and has not been applied yet.
+  audit:
+    name: Audit the infrastructure (drift)
+    if: >-
+      vars.CD_ENABLED == 'true' && (
+        github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_sha == github.sha)
+      )
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        working-directory: infra
+    steps:
+      - uses: actions/checkout@v7
+
+      # The token of this run is exchanged for temporary credentials of the role: no access keys.
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # Without the wrapper, the exit code of terraform reaches the step as it is.
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_wrapper: false
+
+      - name: Initialise
+        run: terraform init -input=false
+
+      - name: Plan
+        env:
+          # Must be the password that `terraform apply` used: otherwise the plan sees a change.
+          TF_VAR_db_password: ${{ secrets.DB_PASSWORD }}
+        run: |
+          set +e
+          terraform plan -detailed-exitcode -input=false -lock-timeout=60s -no-color | tee "$RUNNER_TEMP/plan.txt"
+          code=${PIPESTATUS[0]}
+          set -e
+
+          case "$code" in
+            0)
+              echo "### Infrastructure audit: no drift" >> "$GITHUB_STEP_SUMMARY"
+              echo "AWS matches the code. The deployment continues."
+              ;;
+            2)
+              {
+                echo "### Infrastructure audit: the deployment is stopped"
+                echo
+                echo "The infrastructure in AWS does not match the code: either somebody changed it by hand (drift) or the code changed and was not applied. Review the plan and reconcile it with \`terraform apply\`; then run this workflow again."
+                echo
+                echo '```text'
+                grep -E '^\s*(#|[-+~]|Plan:)|Warning|will be|must be' "$RUNNER_TEMP/plan.txt" | head -80
+                echo '```'
+              } >> "$GITHUB_STEP_SUMMARY"
+              echo "::error title=Drift detected::The infrastructure does not match the code. The deployment is stopped."
+              exit 1
+              ;;
+            *)
+              echo "::error title=terraform plan failed::See the log."
+              exit "$code"
+              ;;
+          esac
+
+  deploy:
+    name: Deploy
+    needs: [images, audit]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ secrets.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      # The instance has no open administration port: the command goes through Systems Manager.
+      # The images are named after the commit (sha-1234567), which never changes, so what runs is
+      # what was tested; `latest` moves and is not used here.
+      - name: Update the instance
+        run: |
+          tag="sha-${SHA::7}"
+          instance=$(aws ec2 describe-instances \
+            --filters Name=tag:Project,Values=verifactu-trace Name=tag:Name,Values=verifactu-trace-app \
+                      Name=instance-state-name,Values=running \
+            --query 'Reservations[].Instances[].InstanceId' --output text)
+          if [ "$(wc -w <<< "$instance")" -ne 1 ]; then
+            echo "::error::Expected one running instance, found: '$instance'"
+            exit 1
+          fi
+
+          # The compose file and the script go inside the command, compressed.
+          compose=$(gzip -9 -c infra/modules/compute/files/compose.yaml | base64 -w0)
+          script=$(gzip -9 -c infra/scripts/deploy.sh | base64 -w0)
+          jq -n --arg compose "$compose" --arg script "$script" --arg tag "$tag" '{
+            commands: [
+              "set -euo pipefail",
+              "echo '\($compose)' | base64 -d | gunzip > /tmp/compose.yaml",
+              "echo '\($script)' | base64 -d | gunzip > /tmp/deploy.sh",
+              "bash /tmp/deploy.sh \($tag) /tmp/compose.yaml"
+            ],
+            executionTimeout: ["900"]
+          }' > "$RUNNER_TEMP/params.json"
+
+          command_id=$(aws ssm send-command \
+            --document-name AWS-RunShellScript \
+            --instance-ids "$instance" \
+            --parameters "file://$RUNNER_TEMP/params.json" \
+            --comment "Deploy $tag" \
+            --query Command.CommandId --output text)
+          echo "Command $command_id sent to $instance"
+
+          status=Pending
+          for attempt in $(seq 1 90); do
+            sleep 10
+            status=$(aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" \
+              --query Status --output text 2>/dev/null || echo Pending)
+            echo "Status: $status"
+            case "$status" in Pending|InProgress|Delayed) ;; *) break ;; esac
+          done
+
+          aws ssm get-command-invocation --command-id "$command_id" --instance-id "$instance" \
+            --query '{output: StandardOutputContent, errors: StandardErrorContent}' --output text || true
+
+          if [ "$status" != "Success" ]; then
+            echo "::error title=Deployment failed::Status of the command: $status"
+            exit 1
+          fi
+
+          echo "INSTANCE_ID=$instance" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$tag" >> "$GITHUB_ENV"
+
+      # From outside, through the only public port: the gateway and every service behind it.
+      - name: Smoke test
+        run: |
+          ip=$(aws ec2 describe-instances --instance-ids "$INSTANCE_ID" \
+            --query 'Reservations[0].Instances[0].PublicIpAddress' --output text)
+          for path in health health/document-service health/traceability-service health/submission-service; do
+            curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-delay 3 --max-time 10 \
+              "http://$ip/$path"
+            echo
+          done
+          {
+            echo "### Deployed"
+            echo
+            echo "Version \`$IMAGE_TAG\` is running at http://$ip"
+          } >> "$GITHUB_STEP_SUMMARY"
