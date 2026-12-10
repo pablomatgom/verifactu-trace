@@ -43,3 +43,15 @@ module "compute" {
   instance_type     = var.instance_type
   image_tag         = var.image_tag
 }
+
+# What GitHub Actions needs: a role it can assume with its own token (no access keys) and with
+# the permissions to audit the infrastructure and to deploy the images, and nothing else.
+module "cicd" {
+  source = "./modules/cicd"
+
+  project_name      = var.project_name
+  aws_region        = var.aws_region
+  github_repository = var.github_repository
+  state_bucket      = var.state_bucket
+  state_key         = "verifactu-trace/terraform.tfstate"
+}

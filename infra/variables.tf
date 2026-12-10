@@ -60,3 +60,15 @@ variable "db_password" {
     error_message = "The password needs at least 12 characters, and only letters and digits."
   }
 }
+
+variable "github_repository" {
+  description = "Repository whose CD workflow can assume the role of the pipeline, as owner/name."
+  type        = string
+  default     = "pablomatgom/verifactu-trace"
+}
+
+variable "state_bucket" {
+  description = "Bucket with the Terraform state: the one that providers.tf names. The pipeline reads the state from it."
+  type        = string
+  default     = "verifactu-trace-tfstate-529470780070"
+}
