@@ -23,7 +23,7 @@ flowchart LR
             igw["Internet Gateway"]
 
             subgraph pub["Subred pública 10.0.1.0/24"]
-                ec2["EC2 t3.small<br/>Docker con los 5 contenedores<br/>Security group: 8001-8003"]
+                ec2["EC2 t3.small<br/>Docker con los 6 contenedores<br/>Security group: 80"]
             end
 
             priv["Subred privada 10.0.2.0/24<br/>vacía, sin ruta a Internet"]
@@ -32,7 +32,7 @@ flowchart LR
         ebs[("EBS gp3 10 GB<br/>datos de PostgreSQL")]
     end
 
-    client -- "HTTP 8001, 8002, 8003" --> igw
+    client -- "HTTP 80" --> igw
     igw --> ec2
     ec2 ---|"montado en /mnt/postgres"| ebs
     ec2 -- "docker pull al arrancar" --> ghcr
@@ -46,7 +46,7 @@ flowchart LR
 
 Cosas que el diagrama deja ver:
 
-- **El único tráfico que entra desde Internet son los puertos de los servicios** (8001 a 8003). No hay SSH: el terminal se abre a través de Systems Manager, que es la instancia quien lo pide hacia fuera.
+- **El único tráfico que entra desde Internet es el puerto 80, el del gateway.** No hay SSH: el terminal se abre a través de Systems Manager, que es la instancia quien lo pide hacia fuera.
 - **La instancia sale a Internet por el Internet Gateway** para descargar las imágenes de GHCR y hablar con Systems Manager. Por eso la subred es pública y no hay NAT.
 - **La subred privada está vacía.** Se creó para separar, en el futuro, lo que no debe tener dirección pública (por ejemplo una base de datos gestionada). Hoy PostgreSQL es un contenedor y vive en la instancia.
 - **El disco de datos y la instancia son recursos distintos.** El disco sobrevive a la instancia, pero no a `terraform destroy`.
@@ -54,14 +54,16 @@ Cosas que el diagrama deja ver:
 
 ## Dentro de la instancia
 
-Los cinco contenedores y las dos redes de Docker.
+Los seis contenedores y las dos redes de Docker.
 
 ```mermaid
 flowchart TB
     internet(("Internet"))
 
     subgraph host["Instancia EC2 · Docker Compose"]
-        subgraph edge["Red edge: publica los puertos"]
+        gw["api-gateway (nginx)<br/>:8080, publicado como :80"]
+
+        subgraph edge["Red edge: gateway y servicios"]
             doc["document-service<br/>:8001"]
             tra["traceability-service<br/>:8002"]
             sub["submission-service<br/>:8003"]
@@ -76,9 +78,10 @@ flowchart TB
         vol[("volumen redis-data")]
     end
 
-    internet --> doc
-    internet --> tra
-    internet --> sub
+    internet -- ":80" --> gw
+    gw -- "/orders, /delivery-notes,<br/>/invoices, /documents" --> doc
+    gw -- "/traceability" --> tra
+    gw -- "/submissions" --> sub
 
     doc --> pg
     tra --> pg
@@ -94,7 +97,7 @@ flowchart TB
 ```
 
 - Los tres servicios usan **la misma base de datos con un esquema cada uno**, y se comunican entre sí a través del *stream* de Redis, salvo una consulta: trazabilidad pide a `document-service` los documentos de una cadena (CU-11).
-- PostgreSQL y Redis están en una red **interna** que no es alcanzable desde fuera ni tiene salida a Internet. Solo se publican los servicios.
+- PostgreSQL y Redis están en una red **interna** que no es alcanzable desde fuera ni tiene salida a Internet. Solo se publica el gateway, y los servicios solo reciben tráfico de él.
 - Los datos de PostgreSQL están en el disco de EBS. Los de Redis, en un volumen de Docker del disco de la propia instancia, así que **los eventos del *stream* no sobreviven a `terraform destroy`** ni a la sustitución de la instancia.
 
 ## Cómo arranca
@@ -125,7 +128,7 @@ sequenceDiagram
     GH-->>EC2: imágenes
     EC2->>EC2: docker compose up -d
 
-    Dev->>EC2: curl health_urls (puertos 8001 a 8003)
+    Dev->>EC2: curl health_urls (gateway, puerto 80)
     EC2-->>Dev: 200 OK
 ```
 
@@ -133,6 +136,6 @@ El script deja su registro en `/var/log/verifactu-setup.log`, que se lee abriend
 
 ## Qué cambia en el Hito 4
 
-- Un **gateway** será el único servicio publicado: los puertos 8001 a 8003 se cierran en el grupo de seguridad y se abre solo el del gateway.
+- El **gateway** es el único servicio publicado: los puertos 8001 a 8003 se cerraron en el grupo de seguridad y solo está abierto el 80 (ver [`gateway.md`](gateway.md)).
 - Un **pipeline de GitHub Actions** desplegará con un rol de IAM asumido por OIDC, sin guardar claves de acceso.
 - Se acotarán las direcciones que pueden llegar a la instancia (`app_allowed_cidr_blocks` hoy admite `0.0.0.0/0`).

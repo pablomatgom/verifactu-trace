@@ -107,7 +107,7 @@ Cada capa es un módulo de `infra/modules/`: la raíz solo los conecta, y cada u
 | `vpc_cidr` | `10.0.0.0/16` | Rango de la red |
 | `public_subnet_cidr` | `10.0.1.0/24` | Subred pública |
 | `private_subnet_cidr` | `10.0.2.0/24` | Subred privada |
-| `app_ports` | `[8001, 8002, 8003]` | Puertos de la aplicación que se abren |
+| `app_ports` | `[80]` | Puertos de la aplicación que se abren: solo el del gateway |
 | `app_allowed_cidr_blocks` | `["0.0.0.0/0"]` | Desde qué direcciones se llega a esos puertos |
 
 Devuelve el identificador de la red, de las dos subredes y del grupo de seguridad del servidor, y la zona de disponibilidad. Las capas siguientes los reciben como entradas. El diseño y las decisiones están en [`aws.md`](aws.md#diseño) y en [`hito3.md`](hito3.md#capa-de-red).

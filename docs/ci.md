@@ -58,7 +58,8 @@ Las pruebas unitarias comprueban cada servicio por separado. El trabajo `integra
 
 1. Crea `.env` a partir de `.env.example`.
 2. Ejecuta `make up`, que lanza `docker compose up --build --wait --wait-timeout 180`. Construye las tres imágenes y espera a que todos los contenedores estén sanos. Si alguno no lo consigue en tres minutos, el trabajo falla.
-3. Llama a `GET /health` de cada servicio en los puertos `8001`, `8002` y `8003`, con reintentos.
+3. Llama a `GET /health` del gateway y de cada servicio **a través del gateway** (puerto `8080`), con reintentos.
+   Comprueba además que cada familia de rutas llega al servicio que la tiene (una lista responde `200`, un identificador inexistente `404` y una ruta desconocida `404`), y que los puertos `8001`, `8002` y `8003` no responden desde el equipo.
 4. Consulta PostgreSQL y comprueba que existen los tres esquemas (`documents`, `traceability` y `submissions`), lo que verifica que el script de inicialización se ejecutó.
 5. Comprueba que los tres servicios aplicaron sus migraciones al arrancar (consulta su tabla `alembic_version`).
 6. Si algo falla, muestra los logs de todos los contenedores.

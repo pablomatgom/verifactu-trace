@@ -304,9 +304,10 @@ Respuesta `201`:
 
 ```
 services/
-├── document-service/        # puerto 8001
-├── traceability-service/    # puerto 8002
-└── submission-service/      # puerto 8003
+├── api-gateway/             # nginx, puerto 8080: la única entrada al sistema
+├── document-service/        # puerto 8001 (interno)
+├── traceability-service/    # puerto 8002 (interno)
+└── submission-service/      # puerto 8003 (interno)
 infra/                       # infraestructura en la nube con Terraform
 ```
 
@@ -333,20 +334,22 @@ Cada servicio responde en `GET /health` y publica su documentación OpenAPI en `
 
 ### Ejecutar todo el sistema con Docker Compose
 
-Levanta los tres servicios, PostgreSQL y Redis con un único comando. Requiere Docker con Compose v2.
+Levanta el gateway, los tres servicios, PostgreSQL y Redis con un único comando. Requiere Docker con Compose v2.
 
 ```bash
 cp .env.example .env        # en Windows (PowerShell): Copy-Item .env.example .env
 docker compose up --build
 ```
 
-`.env` contiene las credenciales de PostgreSQL, está excluido de Git y se crea a partir de `.env.example`, que solo lleva valores de ejemplo. Una vez arrancado, cada servicio responde en su puerto:
+`.env` contiene las credenciales de PostgreSQL, está excluido de Git y se crea a partir de `.env.example`, que solo lleva valores de ejemplo. Una vez arrancado, todo el sistema se alcanza a través del gateway, en el puerto 8080:
 
-| Servicio | Comprobación de salud |
+| Qué | URL |
 |---|---|
-| `document-service` | http://localhost:8001/health |
-| `traceability-service` | http://localhost:8002/health |
-| `submission-service` | http://localhost:8003/health |
+| Gateway | http://localhost:8080/health |
+| `document-service` | http://localhost:8080/health/document-service |
+| `traceability-service` | http://localhost:8080/health/traceability-service |
+| `submission-service` | http://localhost:8080/health/submission-service |
+| API | http://localhost:8080/api/v1/... |
 
 ```bash
 docker compose ps           # estado y salud de cada contenedor
@@ -354,7 +357,7 @@ docker compose down         # detiene el sistema y conserva los datos
 docker compose down -v      # detiene el sistema y borra los datos
 ```
 
-PostgreSQL y Redis solo son accesibles desde los demás contenedores, y los puertos de los servicios se publican únicamente en `127.0.0.1`. Las redes, los volúmenes y las decisiones de diseño están en [`docs/compose.md`](docs/compose.md).
+PostgreSQL, Redis y los tres servicios solo son accesibles desde los demás contenedores: el único puerto publicado es el del gateway, y solo en `127.0.0.1`. Las redes, los volúmenes y las decisiones de diseño están en [`docs/compose.md`](docs/compose.md).
 ### Pruebas y linter
 
 Las pruebas se ejecutan por servicio, porque los tres usan el paquete `app`. Necesitan una PostgreSQL y una Redis, cuyas URLs leen de `DATABASE_URL` y `REDIS_URL`; sin ellas, las pruebas que dependen de esos servicios se omiten en local y fallan en el CI (ver [`docs/database.md`](docs/database.md)).
@@ -416,7 +419,7 @@ El detalle de los workflows, los permisos y las decisiones de diseño está en [
 
 ## Infraestructura en AWS
 
-La infraestructura se define con Terraform en [`infra/`](infra/), en tres módulos: la red (VPC, subredes y grupo de seguridad), el almacenamiento (un disco de EBS para los datos de PostgreSQL) y el cómputo (una instancia de EC2 que arranca los cinco contenedores con las imágenes de GHCR). Se crea en la región `eu-north-1` (Estocolmo). Los diagramas están en [`docs/despliegue.md`](docs/despliegue.md), la estructura del código en [`docs/terraform.md`](docs/terraform.md) y las decisiones en [`docs/hito3.md`](docs/hito3.md).
+La infraestructura se define con Terraform en [`infra/`](infra/), en tres módulos: la red (VPC, subredes y grupo de seguridad), el almacenamiento (un disco de EBS para los datos de PostgreSQL) y el cómputo (una instancia de EC2 que arranca los seis contenedores con las imágenes de GHCR). Se crea en la región `eu-north-1` (Estocolmo). Los diagramas están en [`docs/despliegue.md`](docs/despliegue.md), la estructura del código en [`docs/terraform.md`](docs/terraform.md) y las decisiones en [`docs/hito3.md`](docs/hito3.md).
 
 ### Verificación del patrón Reconciler
 
@@ -514,6 +517,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 - [Integración continua](docs/ci.md): lint, tests, validación de Terraform, análisis de Dockerfiles y publicación de imágenes en GHCR.
 - [Infraestructura con Terraform](docs/terraform.md): qué es Terraform y cómo funciona, estructura de `infra/`, estado remoto en S3 con bloqueo, región de la UE y gestión de las credenciales.
 - [AWS: conceptos y comandos](docs/aws.md): S3, IAM, regiones, redes, EBS, EC2 y Systems Manager, y los comandos de la AWS CLI usados para preparar la cuenta y acceder a la instancia.
+- [API gateway](docs/gateway.md): rutas, imagen y comprobaciones del único punto de entrada.
 - [Arquitectura de despliegue](docs/despliegue.md): diagramas de lo que se despliega en AWS, de los contenedores de la instancia y del primer arranque.
 
 ### Por hito

@@ -1,6 +1,6 @@
 # Entorno local con Docker Compose
 
-El fichero [`compose.yaml`](../compose.yaml) levanta todo el sistema en local con un único comando: los tres microservicios, PostgreSQL y Redis.
+El fichero [`compose.yaml`](../compose.yaml) levanta todo el sistema en local con un único comando: el gateway, los tres microservicios, PostgreSQL y Redis.
 
 ## Puesta en marcha
 
@@ -13,13 +13,13 @@ El fichero `.env` contiene las credenciales de PostgreSQL. Está excluido de Git
 
 Una vez arrancado:
 
-| Servicio | URL | Comprobación de salud |
-|---|---|---|
-| `document-service` | http://localhost:8001 | http://localhost:8001/health |
-| `traceability-service` | http://localhost:8002 | http://localhost:8002/health |
-| `submission-service` | http://localhost:8003 | http://localhost:8003/health |
+| Qué | URL |
+|---|---|
+| API (a través del gateway) | http://localhost:8080/api/v1/... |
+| Salud del gateway | http://localhost:8080/health |
+| Salud de cada servicio | http://localhost:8080/health/document-service, `/health/traceability-service` y `/health/submission-service` |
 
-PostgreSQL y Redis no se publican en el equipo anfitrión por lo que son solo accesibles desde los demás contenedores.
+Solo se publica el puerto del gateway. Los servicios, PostgreSQL y Redis no se publican en el equipo anfitrión, por lo que solo son accesibles desde los demás contenedores. Cómo enruta el gateway está en [`gateway.md`](gateway.md).
 
 ## Comandos útiles
 
@@ -35,6 +35,7 @@ docker compose exec postgres psql -U verifactu -d verifactu   # consola de Postg
 
 | Contenedor | Imagen | Función |
 |---|---|---|
+| `api-gateway` | construida desde `services/api-gateway` | Único punto de entrada: enruta cada petición al servicio que corresponde (ver [`gateway.md`](gateway.md)) |
 | `postgres` | `postgres:17-alpine` | Base de datos, con un esquema por servicio |
 | `redis` | `redis:7-alpine` | Cola de eventos entre servicios |
 | `document-service` | construida desde `services/document-service` | Pedidos, albaranes, facturas y rectificativas |
@@ -45,9 +46,9 @@ docker compose exec postgres psql -U verifactu -d verifactu   # consola de Postg
 
 | Decisión | Elección | Motivo |
 |---|---|---|
-| Redes | `edge` para los servicios y `data` para PostgreSQL y Redis | Aísla los almacenes de datos: solo los servicios los alcanzan |
+| Redes | `edge` para el gateway y los servicios, y `data` para PostgreSQL y Redis | Aísla los almacenes de datos: solo los servicios los alcanzan |
 | Red de datos | `internal: true` | PostgreSQL y Redis no son accesibles desde el exterior ni tienen salida a internet |
-| Puertos publicados | `127.0.0.1:<puerto>` | Los servicios solo son accesibles desde el propio equipo y no desde la red local (por ejemplo, la wifi de la universidad). Sin el prefijo, Docker publica en `0.0.0.0`, y en Windows esa publicación no pasa por el cortafuegos |
+| Puertos publicados | Solo el del gateway, `127.0.0.1:8080` | Los servicios no tienen puerto propio. El gateway solo es accesible desde el propio equipo y no desde la red local (por ejemplo, la wifi de la universidad). Sin el prefijo, Docker publica en `0.0.0.0`, y en Windows esa publicación no pasa por el cortafuegos |
 | Persistencia de PostgreSQL | Volumen `postgres-data` | Los datos sobreviven a reiniciar o recrear los contenedores |
 | Persistencia de Redis | Volumen `redis-data` y `--appendonly yes` | Los eventos pendientes no se pierden si Redis se reinicia |
 | Orden de arranque | `depends_on` con `condition: service_healthy` | Los servicios solo arrancan cuando PostgreSQL y Redis responden, y no basta con que sus contenedores existan |

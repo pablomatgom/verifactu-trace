@@ -153,7 +153,7 @@ Lo que conviene saber de un volumen EBS:
 | Concepto | Qué es | En el proyecto |
 |---|---|---|
 | **AMI** | La imagen del sistema con la que arranca la instancia | Amazon Linux 2023 para x86, la más reciente al crearla |
-| **Tipo de instancia** | CPU y memoria de la máquina | `t3.small` (2 GB de memoria, suficiente para cinco contenedores). Es x86 porque las imágenes se construyen solo para amd64: una instancia ARM (`t4g`) no las ejecutaría |
+| **Tipo de instancia** | CPU y memoria de la máquina | `t3.small` (2 GB de memoria, suficiente para seis contenedores). Es x86 porque las imágenes se construyen solo para amd64: una instancia ARM (`t4g`) no las ejecutaría |
 | **User data** | Un script que se ejecuta una sola vez, en el primer arranque | Instala Docker, monta el disco con los datos y arranca los contenedores |
 | **IMDSv2** | El servicio por el que la instancia consulta sus propios datos (metadatos y credenciales). La versión 2 exige un token | Obligatorio (`http_tokens = "required"`), para que una petición forjada desde una aplicación no pueda robar las credenciales |
 | **Perfil de instancia** | Permite que la instancia use un rol de IAM sin guardar claves | Rol `verifactu-trace-app` |
@@ -282,7 +282,7 @@ aws ec2 get-console-output --instance-id <instance_id> --latest --output text --
 Y desde cualquier sitio, para comprobar que un servicio responde (las direcciones las da la salida `health_urls`):
 
 ```powershell
-curl.exe http://<public_ip>:8001/health
+curl.exe http://<public_ip>/health
 ```
 
 En PowerShell 5.1 hay que escribir `curl.exe`: `curl` es un alias de `Invoke-WebRequest`, que pide confirmación antes de analizar la respuesta.
