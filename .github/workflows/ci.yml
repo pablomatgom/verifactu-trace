@@ -44,6 +44,18 @@ jobs:
       - name: Check the formatting
         run: terraform fmt -check -recursive -diff
 
+      # The region of the state is written in the backend, which cannot use variables, so the
+      # validation of `aws_region` does not cover it: it is checked here, together with the
+      # example of values.
+      - name: Check that the regions are in the European Union
+        run: |
+          eu="eu-central-1 eu-west-1 eu-west-3 eu-north-1 eu-south-1 eu-south-2"
+          for file in providers.tf terraform.tfvars.example; do
+            region=$(grep -E '^\s*(aws_)?region\s*=' "$file" | head -1 | cut -d'"' -f2)
+            echo "$file: $region"
+            case " $eu " in *" $region "*) ;; *) echo "::error file=infra/$file::$region is not a region of the European Union"; exit 1 ;; esac
+          done
+
       # Without the backend: validating does not need the state, nor credentials.
       - name: Initialise
         run: terraform init -backend=false -input=false
