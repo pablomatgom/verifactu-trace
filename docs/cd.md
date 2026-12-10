@@ -82,7 +82,7 @@ El workflow no guarda claves de AWS. Usa **OIDC**: en cada ejecución, GitHub fi
 | Pieza | Dónde | Qué hace |
 |---|---|---|
 | Proveedor de identidad | `aws_iam_openid_connect_provider.github` | Hace que AWS confíe en los tokens de `token.actions.githubusercontent.com` |
-| Condición de confianza | Política de confianza del rol | Solo acepta tokens de `repo:pablomatgom/verifactu-trace:ref:refs/heads/main`. Un pull request, otra rama u otro repositorio no pueden asumir el rol |
+| Condición de confianza | Política de confianza del rol | Solo acepta tokens de la rama `main` de este repositorio. Un pull request, otra rama u otro repositorio no pueden asumir el rol. El repositorio se identifica por los números de su propietario y de su repositorio (`repo:pablomatgom@94850300/verifactu-trace@1407520912`), no por el nombre: así no sirve si alguien registra el nombre antiguo tras un cambio de nombre. El prefijo se obtiene con `gh api repos/<propietario>/<repo>/actions/oidc/customization/sub` |
 | Secreto `AWS_ROLE_ARN` | Secretos del repositorio | El identificador del rol. No es una clave, pero se guarda como secreto para no escribirlo en el código |
 | Secreto `DB_PASSWORD` | Secretos del repositorio | La contraseña de la base de datos, solo para que el plan coincida |
 
