@@ -80,6 +80,10 @@ Con ello se valida además el propio `compose.yaml`: las redes, el orden de arra
 | Lint y pruebas separados | Dos trabajos en paralelo | Un error de formato no oculta un fallo de pruebas, y al revés |
 | Runner | `ubuntu-24.04` fijo | `ubuntu-latest` migrará a otra versión sin aviso, y podría cambiar el entorno |
 
+### Despliegue
+
+El CI no despliega. Cuando termina con éxito en `main`, lo recoge el workflow `cd.yml` (ver [`cd.md`](cd.md)).
+
 ### Reproducir el CI en local
 
 El CI llama a los mismos objetivos del [`Makefile`](../Makefile) que se usan en local, así que se reproduce con:

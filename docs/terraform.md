@@ -90,15 +90,21 @@ infra/
     │   ├── main.tf
     │   ├── variables.tf
     │   └── outputs.tf
-    └── compute/               # instancia, permisos y arranque del sistema
+    ├── compute/               # instancia, permisos y arranque del sistema
+    │   ├── main.tf
+    │   ├── variables.tf
+    │   ├── outputs.tf
+    │   ├── files/compose.yaml           # compose.yaml de la nube
+    │   └── templates/user_data.sh.tftpl # script del primer arranque
+    └── cicd/                  # proveedor OIDC y rol de GitHub Actions
         ├── main.tf
         ├── variables.tf
-        ├── outputs.tf
-        ├── files/compose.yaml           # compose.yaml de la nube
-        └── templates/user_data.sh.tftpl # script del primer arranque
+        └── outputs.tf
+scripts/
+└── deploy.sh                  # lo ejecuta el CD en la instancia, por Systems Manager
 ```
 
-Cada capa es un módulo de `infra/modules/`: la raíz solo los conecta, y cada uno recibe como entradas las salidas de los anteriores (red, almacenamiento y cómputo).
+Cada capa es un módulo de `infra/modules/`: la raíz solo los conecta, y cada uno recibe como entradas las salidas de los anteriores (red, almacenamiento y cómputo), y `cicd` es independiente de ellos.
 
 ### Módulo de red
 
@@ -132,7 +138,7 @@ Crea un único volumen de EBS `gp3`, cifrado, y devuelve su identificador (`volu
 | `db_user`, `db_name` | `verifactu` | Usuario y nombre de la base de datos |
 | `image_registry`, `image_tag` | `ghcr.io/pablomatgom/verifactu-trace`, `latest` | De dónde salen las imágenes y qué versión se ejecuta |
 
-Crea la instancia, su rol de IAM, el parámetro con la contraseña y la conexión del disco. Devuelve `instance_id` y `public_ip`; la raíz añade `health_urls`, las direcciones donde comprobar cada servicio. El detalle del arranque está en [`hito3.md`](hito3.md#capa-de-cómputo).
+Crea la instancia, su rol de IAM, el parámetro con la contraseña y la conexión del disco. Tras el primer arranque Terraform ignora su `user_data`, porque el CD cambia la versión de la aplicación sin reemplazar la instancia. Devuelve `instance_id` y `public_ip`; la raíz añade `health_urls`, las direcciones donde comprobar cada servicio. El detalle del arranque está en [`hito3.md`](hito3.md#capa-de-cómputo).
 
 ## Proveedor y región
 
@@ -177,7 +183,7 @@ Los nombres de los buckets de S3 son únicos en todo el mundo, por eso el nombre
 | Estado | Bucket de S3 | `.gitignore` excluye `*.tfstate*` y `.terraform/` |
 | Valores propios (`terraform.tfvars`) | Fichero local | `.gitignore` excluye `*.tfvars`; en el repositorio solo está `terraform.tfvars.example`, sin secretos |
 
-El usuario IAM que usa Terraform en local es `terraform-verifactu`, solo para la máquina del desarrollador. Su clave de acceso debe borrarse al terminar el trabajo. El pipeline de despliegue usará un rol con permisos mínimos, sin claves almacenadas.
+El usuario IAM que usa Terraform en local es `terraform-verifactu`, solo para la máquina del desarrollador. Su clave de acceso debe borrarse al terminar el trabajo. El pipeline de despliegue usa un rol con permisos de solo lectura, que asume con OIDC y sin claves almacenadas (módulo `cicd`; ver [`cd.md`](cd.md)).
 
 ## Uso
 

@@ -392,6 +392,10 @@ Cada pull request hacia `main` y cada push a `main` ejecutan dos workflows de [G
 
 Además, SonarCloud analiza el código y los Dockerfiles en cada pull request.
 
+### Despliegue continuo
+
+Tras cada merge a `main` y con el CI en verde, el workflow [`cd.yml`](.github/workflows/cd.yml) despliega en AWS las imágenes de ese commit. Antes de desplegar, un trabajo de auditoría ejecuta `terraform plan -detailed-exitcode` y, si la infraestructura ha cambiado respecto al código, detiene el despliegue. La instancia se actualiza con un *rolling update* a través de Systems Manager (sin SSH), y GitHub Actions se autentica en AWS con OIDC y un rol de solo lectura, sin claves guardadas. El flujo completo y su configuración están en [`docs/cd.md`](docs/cd.md).
+
 ### Imágenes publicadas
 
 Al mergear a `main`, o al subir un tag `v*`, `docker.yml` publica una imagen por servicio en GitHub Container Registry (`ghcr.io/pablomatgom/verifactu-trace/<servicio>`):
@@ -419,7 +423,7 @@ El detalle de los workflows, los permisos y las decisiones de diseño está en [
 
 ## Infraestructura en AWS
 
-La infraestructura se define con Terraform en [`infra/`](infra/), en tres módulos: la red (VPC, subredes y grupo de seguridad), el almacenamiento (un disco de EBS para los datos de PostgreSQL) y el cómputo (una instancia de EC2 que arranca los seis contenedores con las imágenes de GHCR). Se crea en la región `eu-north-1` (Estocolmo). Los diagramas están en [`docs/despliegue.md`](docs/despliegue.md), la estructura del código en [`docs/terraform.md`](docs/terraform.md) y las decisiones en [`docs/hito3.md`](docs/hito3.md).
+La infraestructura se define con Terraform en [`infra/`](infra/), en cuatro módulos: la red (VPC, subredes y grupo de seguridad), el almacenamiento (un disco de EBS para los datos de PostgreSQL), el cómputo (una instancia de EC2 que arranca los seis contenedores con las imágenes de GHCR) y el rol que GitHub Actions asume para desplegar. Se crea en la región `eu-north-1` (Estocolmo). Los diagramas están en [`docs/despliegue.md`](docs/despliegue.md), la estructura del código en [`docs/terraform.md`](docs/terraform.md) y las decisiones en [`docs/hito3.md`](docs/hito3.md).
 
 ### Verificación del patrón Reconciler
 
@@ -518,6 +522,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 - [Infraestructura con Terraform](docs/terraform.md): qué es Terraform y cómo funciona, estructura de `infra/`, estado remoto en S3 con bloqueo, región de la UE y gestión de las credenciales.
 - [AWS: conceptos y comandos](docs/aws.md): S3, IAM, regiones, redes, EBS, EC2 y Systems Manager, y los comandos de la AWS CLI usados para preparar la cuenta y acceder a la instancia.
 - [API gateway](docs/gateway.md): rutas, imagen y comprobaciones del único punto de entrada.
+- [Despliegue continuo](docs/cd.md): el workflow `cd.yml`, la auditoría de deriva, la estrategia de actualización y los permisos del rol de GitHub Actions.
 - [Arquitectura de despliegue](docs/despliegue.md): diagramas de lo que se despliega en AWS, de los contenedores de la instancia y del primer arranque.
 
 ### Por hito
