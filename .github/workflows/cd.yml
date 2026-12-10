@@ -27,8 +27,10 @@ permissions:
 
 env:
   AWS_REGION: eu-north-1
-  # The commit that passed the CI (or the one of `main` in a manual run).
-  SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
+  # In a `workflow_run` run, `github.sha` is the last commit of `main`, not data of the run that
+  # triggered this one. The jobs only go on when that commit is the one that passed the CI (see
+  # the `if` of each job), so the code that is checked out and deployed is the tested one.
+  SHA: ${{ github.sha }}
 
 jobs:
   # The CI says the code is right; this waits for the images of the same commit to be in GHCR.
@@ -37,7 +39,9 @@ jobs:
     if: >-
       vars.CD_ENABLED == 'true' && (
         github.event_name == 'workflow_dispatch' ||
-        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_sha == github.sha)
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -75,7 +79,9 @@ jobs:
     if: >-
       vars.CD_ENABLED == 'true' && (
         github.event_name == 'workflow_dispatch' ||
-        (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push')
+        (github.event.workflow_run.conclusion == 'success' &&
+         github.event.workflow_run.event == 'push' &&
+         github.event.workflow_run.head_sha == github.sha)
       )
     runs-on: ubuntu-24.04
     timeout-minutes: 15
@@ -87,8 +93,6 @@ jobs:
         working-directory: infra
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
 
       # The token of this run is exchanged for temporary credentials of the role: no access keys.
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
@@ -139,7 +143,7 @@ jobs:
           esac
 
   deploy:
-    name: Deploy ${{ github.event.workflow_run.head_sha || github.sha }}
+    name: Deploy
     needs: [images, audit]
     runs-on: ubuntu-24.04
     timeout-minutes: 25
@@ -148,8 +152,6 @@ jobs:
       id-token: write
     steps:
       - uses: actions/checkout@v7
-        with:
-          ref: ${{ env.SHA }}
 
       - uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
         with:

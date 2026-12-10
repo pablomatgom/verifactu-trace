@@ -34,6 +34,8 @@ flowchart LR
 - A mano, desde *Actions → CD → Run workflow*, sobre `main`. Sirve para volver a desplegar tras reconciliar una deriva.
 - **Solo si la variable del repositorio `CD_ENABLED` vale `true`.** La infraestructura se destruye entre sesiones para no gastar crédito, y sin ella la auditoría fallaría en cada merge. Con la variable en cualquier otro valor, el workflow se salta sus trabajos.
 
+Solo despliega si el commit que pasó el CI sigue siendo la punta de `main`. Si entretanto se fusionó otro, esa ejecución se salta y despliega el siguiente, que tiene su propio CI. Así el código que se descarga es el de `github.sha` y no un dato de la ejecución que lo activó, lo que evita ejecutar código de un fork.
+
 Dos ejecuciones no se solapan: se ponen en cola (`concurrency`) y una nueva no cancela la que está desplegando.
 
 ## Auditoría del patrón *Reconciler*
