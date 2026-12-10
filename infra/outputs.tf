@@ -49,6 +49,14 @@ output "public_ip" {
 }
 
 output "health_urls" {
-  description = "Where to check that each service responds."
-  value       = [for port in var.app_ports : "http://${module.compute.public_ip}:${port}/health"]
+  description = "Where to check that the gateway and each service respond, through the gateway."
+  value = [
+    for path in ["health", "health/document-service", "health/traceability-service", "health/submission-service"] :
+    "http://${module.compute.public_ip}/${path}"
+  ]
+}
+
+output "api_url" {
+  description = "Base address of the API: the gateway, on port 80."
+  value       = "http://${module.compute.public_ip}"
 }

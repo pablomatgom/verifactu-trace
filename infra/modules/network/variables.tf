@@ -24,7 +24,7 @@ variable "private_subnet_cidr" {
 variable "app_ports" {
   description = "TCP ports of the application that are open to app_allowed_cidr_blocks."
   type        = list(number)
-  default     = [8001, 8002, 8003]
+  default     = [80]
 }
 
 variable "app_allowed_cidr_blocks" {
