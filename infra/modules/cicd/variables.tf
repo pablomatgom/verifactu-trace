@@ -8,8 +8,8 @@ variable "aws_region" {
   type        = string
 }
 
-variable "github_repository" {
-  description = "Repository whose workflows can assume the role, as owner/name."
+variable "github_subject_prefix" {
+  description = "Start of the `sub` claim that GitHub puts in the tokens of the repository. With immutable claims it carries the identifiers of the owner and of the repository, not their names."
   type        = string
 }
 
