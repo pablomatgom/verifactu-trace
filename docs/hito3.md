@@ -292,10 +292,10 @@ terraform apply
 
 ```powershell
 terraform output health_urls
-curl.exe http://<public_ip>:8001/health
+curl.exe http://<public_ip>:8001/health   # hasta la v0.3.0; desde el Hito 4 es http://<public_ip>/health
 ```
 
-Repite el `curl.exe` con los puertos 8002 y 8003. Si no responden, el registro del arranque se lee abriendo una sesión (ver [`aws.md`](aws.md#acceder-a-la-instancia-y-comprobarla)).
+Hasta la `v0.3.0` hay que repetir el `curl.exe` con los puertos 8002 y 8003. Si no responden, el registro del arranque se lee abriendo una sesión (ver [`aws.md`](aws.md#acceder-a-la-instancia-y-comprobarla)).
 
 **6. Destruir la infraestructura.** Es lo que más cuenta: la instancia genera coste mientras exista.
 

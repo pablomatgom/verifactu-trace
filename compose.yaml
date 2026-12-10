@@ -43,8 +43,6 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       DATABASE_SCHEMA: documents
       REDIS_URL: redis://redis:6379/0
-    ports:
-      - "127.0.0.1:8001:8001"
     networks:
       - edge
       - data
@@ -63,8 +61,6 @@ services:
       REDIS_URL: redis://redis:6379/0
       # Where the documents of a chain are asked for (CU-11).
       DOCUMENT_SERVICE_URL: http://document-service:8001
-    ports:
-      - "127.0.0.1:8002:8002"
     networks:
       - edge
       - data
@@ -87,8 +83,6 @@ services:
       AEAT_FAILURE_RATE: ${AEAT_FAILURE_RATE:-0.5}
       SUBMISSION_MAX_ATTEMPTS: ${SUBMISSION_MAX_ATTEMPTS:-5}
       SUBMISSION_RETRY_BASE_SECONDS: ${SUBMISSION_RETRY_BASE_SECONDS:-5}
-    ports:
-      - "127.0.0.1:8003:8003"
     networks:
       - edge
       - data
@@ -98,8 +92,24 @@ services:
       redis:
         condition: service_healthy
 
+  api-gateway:
+    build: ./services/api-gateway
+    restart: unless-stopped
+    # The only published port of the system.
+    ports:
+      - "127.0.0.1:8080:8080"
+    networks:
+      - edge
+    depends_on:
+      document-service:
+        condition: service_healthy
+      traceability-service:
+        condition: service_healthy
+      submission-service:
+        condition: service_healthy
+
 networks:
-  # Network through which the services are published to the host.
+  # Network between the gateway and the services. No service publishes a port of its own.
   edge:
   # Private network for the data stores: not reachable from outside and with no internet access.
   data:

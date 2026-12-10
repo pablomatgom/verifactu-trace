@@ -1,6 +1,6 @@
 # Empaquetado con Docker
 
-Cada microservicio se empaqueta en su propia imagen mediante un `Dockerfile` ubicado en su carpeta (`services/<servicio>/Dockerfile`). Los tres siguen la misma estructura y solo cambia el puerto.
+Cada microservicio se empaqueta en su propia imagen mediante un `Dockerfile` ubicado en su carpeta (`services/<servicio>/Dockerfile`). Los tres siguen la misma estructura y solo cambia el puerto. El gateway tiene su propio `Dockerfile` en `services/api-gateway/` (ver [`gateway.md`](gateway.md)).
 
 | Servicio | Puerto |
 |---|---|

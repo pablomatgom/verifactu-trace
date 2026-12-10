@@ -1,7 +1,7 @@
 # Compose file of the cloud instance. It mirrors the compose.yaml of the repository, with three
 # differences:
 #   - the images are pulled from the registry, instead of being built;
-#   - the ports are published on every interface: the security group decides who reaches them;
+#   - the gateway publishes its port on every interface: the security group decides who reaches it;
 #   - the data of PostgreSQL live on the attached disk, mounted in /mnt/postgres.
 # The values come from the .env file that the instance writes when it boots.
 
@@ -51,8 +51,6 @@ services:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       DATABASE_SCHEMA: documents
       REDIS_URL: redis://redis:6379/0
-    ports:
-      - "8001:8001"
     networks:
       - edge
       - data
@@ -70,8 +68,6 @@ services:
       DATABASE_SCHEMA: traceability
       REDIS_URL: redis://redis:6379/0
       DOCUMENT_SERVICE_URL: http://document-service:8001
-    ports:
-      - "8002:8002"
     networks:
       - edge
       - data
@@ -92,8 +88,6 @@ services:
       AEAT_FAILURE_RATE: ${AEAT_FAILURE_RATE:-0.5}
       SUBMISSION_MAX_ATTEMPTS: ${SUBMISSION_MAX_ATTEMPTS:-5}
       SUBMISSION_RETRY_BASE_SECONDS: ${SUBMISSION_RETRY_BASE_SECONDS:-5}
-    ports:
-      - "8003:8003"
     networks:
       - edge
       - data
@@ -103,8 +97,24 @@ services:
       redis:
         condition: service_healthy
 
+  api-gateway:
+    image: ${IMAGE_REGISTRY}/api-gateway:${IMAGE_TAG}
+    restart: unless-stopped
+    # The only published port: the security group opens port 80 to the Internet.
+    ports:
+      - "80:8080"
+    networks:
+      - edge
+    depends_on:
+      document-service:
+        condition: service_healthy
+      traceability-service:
+        condition: service_healthy
+      submission-service:
+        condition: service_healthy
+
 networks:
-  # Network through which the services are published.
+  # Network between the gateway and the services. No service publishes a port of its own.
   edge:
   # Private network for the data stores: not reachable from outside and with no internet access.
   data:
