@@ -121,12 +121,41 @@ jobs:
       - name: Start the system
         run: make up
 
-      - name: Check the services
+      - name: Check the gateway and the services behind it
+        run: |
+          for path in health health/document-service health/traceability-service health/submission-service; do
+            curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 2 \
+              "http://127.0.0.1:8080/$path"
+            echo
+          done
+
+      # Every route goes through the gateway to the service that owns it. A GET of an identifier
+      # that does not exist answers 404 from the service itself, and the list endpoints answer 200.
+      - name: Check the routes of the gateway
+        run: |
+          check() {
+            code=$(curl --silent --output /dev/null --write-out '%{http_code}' "http://127.0.0.1:8080$2")
+            echo "$2 -> $code (expected $1)"
+            test "$code" = "$1"
+          }
+          missing=00000000-0000-0000-0000-000000000000
+          check 200 "/api/v1/documents"
+          check 404 "/api/v1/documents/$missing"
+          check 200 "/api/v1/submissions"
+          check 404 "/api/v1/submissions/$missing"
+          check 404 "/api/v1/traceability/documents/$missing/events"
+          check 404 "/api/v1/unknown"
+          check 404 "/docs"
+
+      # The services have no published port: only the gateway answers from outside.
+      - name: Check that the services are not reachable from outside
         run: |
           for port in 8001 8002 8003; do
-            curl --fail --silent --show-error --retry 5 --retry-connrefused --retry-delay 2 \
-              "http://127.0.0.1:$port/health"
-            echo
+            if curl --silent --output /dev/null --max-time 3 "http://127.0.0.1:$port/health"; then
+              echo "Port $port is reachable from the host"
+              exit 1
+            fi
+            echo "Port $port is closed"
           done
 
       - name: Check the database schemas
