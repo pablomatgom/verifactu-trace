@@ -83,7 +83,9 @@ resource "aws_instance" "app" {
   # The subnet does not hand out public addresses by itself: the instance asks for one.
   associate_public_ip_address = true
 
-  # Runs once, on the first boot. A change in the script replaces the instance.
+  # Runs once, on the first boot. It is not part of what Terraform compares afterwards (see
+  # `ignore_changes`): the version of the application is deployed by the CD pipeline, not by
+  # replacing the instance.
   user_data = templatefile("${path.module}/templates/user_data.sh.tftpl", {
     aws_region         = var.aws_region
     compose_version    = local.compose_version
@@ -97,8 +99,6 @@ resource "aws_instance" "app" {
     image_registry     = var.image_registry
     image_tag          = var.image_tag
   })
-  user_data_replace_on_change = true
-
   # IMDSv2 only: a request to the metadata service needs a token, which blocks the theft of
   # credentials through a server-side request forgery.
   metadata_options {
@@ -118,7 +118,12 @@ resource "aws_instance" "app" {
   depends_on = [aws_iam_role_policy.read_password]
 
   lifecycle {
-    ignore_changes = [ami]
+    # `ami`: a newer image does not replace a running instance.
+    # `user_data`: the compose file and the image tag in it change with every release, and the
+    # pipeline updates them on the running instance. Without this, every release would look
+    # like a drift. To apply a change of the script, replace the instance on purpose:
+    # `terraform apply -replace=module.compute.aws_instance.app`.
+    ignore_changes = [ami, user_data]
   }
 }
 
