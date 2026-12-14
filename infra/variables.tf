@@ -9,9 +9,14 @@ variable "aws_region" {
   type        = string
   default     = "eu-north-1"
 
+  # An explicit list, not the prefix `eu-`: London (eu-west-2) and Zurich (eu-central-2) have it
+  # too, and the United Kingdom and Switzerland are not in the European Union.
   validation {
-    condition     = startswith(var.aws_region, "eu-")
-    error_message = "The region must be one of the European Union (eu-*)."
+    condition = contains(
+      ["eu-central-1", "eu-west-1", "eu-west-3", "eu-north-1", "eu-south-1", "eu-south-2"],
+      var.aws_region
+    )
+    error_message = "The region must be one of the European Union: eu-central-1 (Frankfurt), eu-west-1 (Ireland), eu-west-3 (Paris), eu-north-1 (Stockholm), eu-south-1 (Milan) or eu-south-2 (Spain)."
   }
 }
 
@@ -61,10 +66,10 @@ variable "db_password" {
   }
 }
 
-variable "github_repository" {
-  description = "Repository whose CD workflow can assume the role of the pipeline, as owner/name."
+variable "github_subject_prefix" {
+  description = "Start of the `sub` claim of the GitHub tokens of this repository, which the role of the pipeline trusts. It is read with: gh api repos/<owner>/<repo>/actions/oidc/customization/sub (field sub_claim_prefix)."
   type        = string
-  default     = "pablomatgom/verifactu-trace"
+  default     = "repo:pablomatgom@94850300/verifactu-trace@1407520912"
 }
 
 variable "state_bucket" {

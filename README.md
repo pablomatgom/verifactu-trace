@@ -425,6 +425,10 @@ El detalle de los workflows, los permisos y las decisiones de diseño está en [
 
 La infraestructura se define con Terraform en [`infra/`](infra/), en cuatro módulos: la red (VPC, subredes y grupo de seguridad), el almacenamiento (un disco de EBS para los datos de PostgreSQL), el cómputo (una instancia de EC2 que arranca los seis contenedores con las imágenes de GHCR) y el rol que GitHub Actions asume para desplegar. Se crea en la región `eu-north-1` (Estocolmo). Los diagramas están en [`docs/despliegue.md`](docs/despliegue.md), la estructura del código en [`docs/terraform.md`](docs/terraform.md) y las decisiones en [`docs/hito3.md`](docs/hito3.md).
 
+### Seguridad y RGPD
+
+Toda la infraestructura y todos los datos están en **`eu-north-1` (Estocolmo, Suecia)**, una región de la Unión Europea, por lo que ningún dato personal (el nombre y el NIF de los clientes de las facturas) sale de la UE. `aws_region` solo admite una lista cerrada de regiones de la UE, y el CI comprueba también la región del estado. Según el modelo de responsabilidad compartida, AWS asegura la nube y el proyecto, que usa EC2 (IaaS), el sistema, los contenedores, los permisos y los datos: un solo puerto público, sin SSH, discos cifrados, secretos solo en GitHub Secrets y en Parameter Store, y un rol de GitHub Actions de solo lectura que se asume con OIDC. El detalle, con el inventario de secretos y los datos de cada región, está en [`docs/seguridad.md`](docs/seguridad.md).
+
 ### Verificación del patrón Reconciler
 
 El patrón *Reconciler* consiste en comparar de forma continua el estado deseado con el real y corregir la diferencia. Terraform lo hace cada vez que se ejecuta: el código es el estado deseado, el estado guardado en S3 es lo que recuerda haber creado, y en cada `plan` consulta a AWS cómo está ahora la infraestructura. El experimento lo comprueba en cuatro fases, con una modificación manual: borrar en la consola de AWS la regla del puerto 8002 del grupo de seguridad `verifactu-trace-compute`.
@@ -522,6 +526,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 - [Infraestructura con Terraform](docs/terraform.md): qué es Terraform y cómo funciona, estructura de `infra/`, estado remoto en S3 con bloqueo, región de la UE y gestión de las credenciales.
 - [AWS: conceptos y comandos](docs/aws.md): S3, IAM, regiones, redes, EBS, EC2 y Systems Manager, y los comandos de la AWS CLI usados para preparar la cuenta y acceder a la instancia.
 - [API gateway](docs/gateway.md): rutas, imagen y comprobaciones del único punto de entrada.
+- [Seguridad y RGPD](docs/seguridad.md): modelo de responsabilidad compartida, inventario de secretos, permisos mínimos de IAM y dónde residen los datos.
 - [Despliegue continuo](docs/cd.md): el workflow `cd.yml`, la auditoría de deriva, la estrategia de actualización y los permisos del rol de GitHub Actions.
 - [Arquitectura de despliegue](docs/despliegue.md): diagramas de lo que se despliega en AWS, de los contenedores de la instancia y del primer arranque.
 

@@ -49,9 +49,9 @@ module "compute" {
 module "cicd" {
   source = "./modules/cicd"
 
-  project_name      = var.project_name
-  aws_region        = var.aws_region
-  github_repository = var.github_repository
-  state_bucket      = var.state_bucket
-  state_key         = "verifactu-trace/terraform.tfstate"
+  project_name          = var.project_name
+  aws_region            = var.aws_region
+  github_subject_prefix = var.github_subject_prefix
+  state_bucket          = var.state_bucket
+  state_key             = "verifactu-trace/terraform.tfstate"
 }

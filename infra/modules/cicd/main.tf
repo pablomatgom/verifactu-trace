@@ -23,6 +23,11 @@ resource "aws_iam_openid_connect_provider" "github" {
 
 # Only a workflow of this repository, running on this branch, can assume the role. A pull request
 # or any other branch carries a different `sub` in its token and is refused.
+#
+# The repository uses immutable claims, so the `sub` is built from the numeric identifiers of the
+# owner and of the repository (repo:owner@id/name@id:ref:refs/heads/main) and not from their
+# names. A name can be released and registered by somebody else after a rename or a transfer;
+# an identifier never is.
 data "aws_iam_policy_document" "trust" {
   statement {
     actions = ["sts:AssumeRoleWithWebIdentity"]
@@ -41,7 +46,7 @@ data "aws_iam_policy_document" "trust" {
     condition {
       test     = "StringEquals"
       variable = "${local.provider_host}:sub"
-      values   = ["repo:${var.github_repository}:ref:refs/heads/${var.github_branch}"]
+      values   = ["${var.github_subject_prefix}:ref:refs/heads/${var.github_branch}"]
     }
   }
 }

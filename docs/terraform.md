@@ -144,14 +144,19 @@ Crea la instancia, su rol de IAM, el parámetro con la contraseña y la conexió
 
 El proveedor es AWS. Toda la infraestructura se crea en **`eu-north-1` (Estocolmo)**, una región de la Unión Europea, que es la región del proyecto de AWS donde está la cuenta. En esta cuenta, crear un bucket en otra región (`eu-west-1`) fue rechazado por una política de la organización; en `eu-north-1` funcionó.
 
-`aws_region` solo acepta regiones cuyo nombre empiece por `eu-`, de modo que no se puede desplegar fuera de la UE por error:
+`aws_region` solo acepta una lista cerrada de regiones de la UE, de modo que no se puede desplegar fuera de ella por error:
 
 ```hcl
 validation {
-  condition     = startswith(var.aws_region, "eu-")
-  error_message = "The region must be one of the European Union (eu-*)."
+  condition = contains(
+    ["eu-central-1", "eu-west-1", "eu-west-3", "eu-north-1", "eu-south-1", "eu-south-2"],
+    var.aws_region
+  )
+  error_message = "The region must be one of the European Union: ..."
 }
 ```
+
+No basta con comprobar el prefijo `eu-`, porque Londres (`eu-west-2`) y Zúrich (`eu-central-2`) también lo llevan y no están en la UE. La región del *backend* de S3 no admite variables, y el CI comprueba que es de la lista. El resto de controles y la relación con el RGPD están en [`seguridad.md`](seguridad.md).
 
 ## Estado remoto
 
