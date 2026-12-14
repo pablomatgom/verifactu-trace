@@ -179,8 +179,8 @@ jobs:
           jq -n --arg compose "$compose" --arg script "$script" --arg tag "$tag" '{
             commands: [
               "set -euo pipefail",
-              "echo '\($compose)' | base64 -d | gunzip > /tmp/compose.yaml",
-              "echo '\($script)' | base64 -d | gunzip > /tmp/deploy.sh",
+              "echo \"\($compose)\" | base64 -d | gunzip > /tmp/compose.yaml",
+              "echo \"\($script)\" | base64 -d | gunzip > /tmp/deploy.sh",
               "bash /tmp/deploy.sh \($tag) /tmp/compose.yaml"
             ],
             executionTimeout: ["900"]
