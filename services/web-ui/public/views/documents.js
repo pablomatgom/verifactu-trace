@@ -57,7 +57,11 @@ export async function documents(root, route) {
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     const data = new FormData(form);
-    location.hash = buildHash(["documentos"], Object.fromEntries(FILTERS.map((name) => [name, String(data.get(name) ?? "").trim()])));
+    const text = (name) => {
+      const value = data.get(name);
+      return typeof value === "string" ? value.trim() : "";
+    };
+    location.hash = buildHash(["documentos"], Object.fromEntries(FILTERS.map((name) => [name, text(name)])));
   });
 
   let current = [];
@@ -154,5 +158,5 @@ export async function documents(root, route) {
       results.replaceChildren(errorState(error.message, load));
     }
   };
-  load();
+  void load();
 }

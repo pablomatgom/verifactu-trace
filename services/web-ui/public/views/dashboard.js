@@ -50,7 +50,7 @@ function queue(items, reload) {
             try {
               await retrySubmission(submission.id);
               toast("Envío en cola de nuevo.");
-              reload();
+              void reload();
             } catch (error) {
               toast(error.message, "error");
             }
@@ -140,7 +140,7 @@ export async function dashboard(root) {
     }
   };
 
-  load(queueBox, async () => {
+  void load(queueBox, async () => {
     const [rejected, failed] = await Promise.all([
       listSubmissions({ status: "REJECTED", size: 5 }),
       listSubmissions({ status: "FAILED", size: 5 }),
@@ -148,12 +148,12 @@ export async function dashboard(root) {
     return queue([...rejected.items, ...failed.items].slice(0, 6), () => dashboard(root));
   });
 
-  load(documentsBox, async () => {
+  void load(documentsBox, async () => {
     const totals = await Promise.all(DOCUMENT_ROWS.map(({ type }) => countOf(listDocuments, { type })));
     return figures(DOCUMENT_ROWS.map((row, index) => ({ label: row.label, value: totals[index], href: buildHash(["documentos"], { type: row.type }) })));
   });
 
-  load(submissionsBox, async () => {
+  void load(submissionsBox, async () => {
     const totals = await Promise.all(
       SUBMISSION_ROWS.map(async ({ statuses }) => {
         const counts = await Promise.all(statuses.map((value) => countOf(listSubmissions, { status: value })));
@@ -170,6 +170,6 @@ export async function dashboard(root) {
     );
   });
 
-  load(recentBox, async () => recentTable((await listDocuments({ type: "INVOICE", size: 6 })).items));
-  load(servicesBox, async () => services(await health()));
+  void load(recentBox, async () => recentTable((await listDocuments({ type: "INVOICE", size: 6 })).items));
+  void load(servicesBox, async () => services(await health()));
 }

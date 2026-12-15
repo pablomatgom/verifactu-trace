@@ -213,7 +213,7 @@ export function labelTables(root) {
     const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
     for (const row of table.querySelectorAll("tbody tr")) {
       [...row.children].forEach((cell, index) => {
-        if (heads[index] && !cell.hasAttribute("data-label")) cell.setAttribute("data-label", heads[index]);
+        if (heads[index] && !cell.dataset.label) cell.dataset.label = heads[index];
       });
     }
   };

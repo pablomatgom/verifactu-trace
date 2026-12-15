@@ -28,7 +28,11 @@ export function submissions(root, route) {
   };
   auto.addEventListener("change", () => {
     stop();
-    if (auto.checked) timer = setInterval(() => root.isConnected && load(false), REFRESH_MS);
+    if (auto.checked) {
+      timer = setInterval(() => {
+        if (root.isConnected) void load(false);
+      }, REFRESH_MS);
+    }
   });
 
   root.replaceChildren(
@@ -76,7 +80,7 @@ export function submissions(root, route) {
                           try {
                             await retrySubmission(item.id);
                             toast("Envío en cola de nuevo.");
-                            load(false);
+                            void load(false);
                           } catch (error) {
                             toast(error.message, "error");
                           }
@@ -105,6 +109,6 @@ export function submissions(root, route) {
     }
   }
 
-  load(true);
+  void load(true);
   return stop;
 }

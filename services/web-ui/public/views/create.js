@@ -180,7 +180,7 @@ function picker({ label, params, selectedId, render }) {
         el("option", { value: "" }, "Elige uno…"),
         ...page.items.map((item) => el("option", { value: item.id, selected: item.id === selectedId }, `${item.number}, ${item.customer.name}, ${formatAmount(item.total)}`)),
       );
-      if (selectedId && page.items.some((item) => item.id === selectedId)) choose(selectedId);
+      if (selectedId && page.items.some((item) => item.id === selectedId)) void choose(selectedId);
     })
     .catch((error) => holder.replaceChildren(errorState(error.message)));
   return { holder, select };

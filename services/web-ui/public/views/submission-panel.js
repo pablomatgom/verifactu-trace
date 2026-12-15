@@ -25,7 +25,7 @@ export function submissionPanel(invoiceId) {
                 const queued = await retrySubmission(submission.id);
                 toast("Envío en cola de nuevo.");
                 draw(queued);
-                follow(queued.id);
+                void follow(queued.id);
               } catch (error) {
                 toast(error.message, "error");
               }
@@ -76,7 +76,7 @@ export function submissionPanel(invoiceId) {
                     const created = await createSubmission(invoiceId);
                     toast("Envío solicitado.");
                     draw(created);
-                    follow(created.id);
+                    void follow(created.id);
                   } catch (error) {
                     toast(error.message, "error");
                   }
@@ -87,12 +87,12 @@ export function submissionPanel(invoiceId) {
       }
       const submission = page.items[0];
       draw(submission);
-      if (IN_PROGRESS.includes(submission.status)) follow(submission.id);
+      if (IN_PROGRESS.includes(submission.status)) void follow(submission.id);
     } catch (error) {
       body.replaceChildren(errorState(error.message, load));
     }
   };
 
-  load();
+  void load();
   return panel;
 }

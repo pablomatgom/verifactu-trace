@@ -90,8 +90,8 @@ export function isInvoice(document) {
 
 // The API answers {"error": {"code", "message"}}; anything else (a proxy, a timeout) has no body.
 export function errorMessage(status, body) {
-  const error = body && body.error;
-  if (error && error.message) {
+  const error = body?.error;
+  if (error?.message) {
     return `${error.message} (${error.code})`;
   }
   if (status === 502 || status === 503 || status === 504) {
@@ -208,11 +208,11 @@ export function buildOrder(form) {
     const price = parseNumber(line.unit_price);
     const vat = line.vat_rate === "" ? 21 : parseNumber(line.vat_rate);
     if (!description) errors.push(`${label}: falta la descripción.`);
-    if (!(quantity > 0)) errors.push(`${label}: la cantidad debe ser mayor que cero.`);
+    if (Number.isNaN(quantity) || quantity <= 0) errors.push(`${label}: la cantidad debe ser mayor que cero.`);
     else if (decimals(quantity) > 3) errors.push(`${label}: la cantidad admite hasta 3 decimales.`);
-    if (!(price >= 0)) errors.push(`${label}: el precio no puede ser negativo.`);
+    if (Number.isNaN(price) || price < 0) errors.push(`${label}: el precio no puede ser negativo.`);
     else if (decimals(price) > 2) errors.push(`${label}: el precio admite hasta 2 decimales.`);
-    if (!(vat >= 0 && vat <= 100)) errors.push(`${label}: el IVA debe estar entre 0 y 100.`);
+    if (Number.isNaN(vat) || vat < 0 || vat > 100) errors.push(`${label}: el IVA debe estar entre 0 y 100.`);
     lines.push({ description, quantity, unit_price: price, vat_rate: vat });
   });
   if (lines.length === 0) errors.push("El pedido necesita al menos una línea.");
@@ -255,7 +255,7 @@ export function validateReason(reason) {
 function csvCell(value) {
   let text = value === null || value === undefined ? "" : String(value);
   if (/^[=+\-@]/.test(text) && !/^-?\d+([.,]\d+)?$/.test(text)) text = `'${text}`;
-  return /[";\n\r]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text;
+  return /[";\n\r]/.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }
 
 // Semicolons and a byte-order mark, so that Excel in Spanish opens it with the right columns.

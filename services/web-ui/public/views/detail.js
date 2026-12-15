@@ -45,19 +45,20 @@ function linesTable(doc) {
       el(
         "tbody",
         {},
-        ...doc.lines.map((line) =>
-          el(
+        ...doc.lines.map((line) => {
+          const origin = line.source_line ? String(line.source_line) : "";
+          return el(
             "tr",
             {},
             el("td", {}, String(line.position)),
             el("td", {}, line.description),
-            hasSource ? el("td", { class: "muted" }, line.source_line ? String(line.source_line) : "") : null,
+            hasSource ? el("td", { class: "muted" }, origin) : null,
             el("td", { class: "num" }, formatQuantity(line.quantity)),
             el("td", { class: "num" }, formatAmount(line.unit_price)),
             el("td", { class: "num" }, `${formatQuantity(line.vat_rate)} %`),
             el("td", { class: "num" }, formatAmount(line.quantity * line.unit_price)),
-          ),
-        ),
+          );
+        }),
       ),
     ),
   );
@@ -100,7 +101,7 @@ function chainPanel(invoice) {
       body.replaceChildren(errorState(error.message, load));
     }
   };
-  load();
+  void load();
   return card("Cadena documental", body);
 }
 
@@ -128,16 +129,18 @@ function discrepanciesPanel(doc) {
             el(
               "tbody",
               {},
-              ...report.discrepancies.map((item) =>
-                el(
+              ...report.discrepancies.map((item) => {
+                // The later document may not have the line at all (then `line` is null).
+                const targetLine = item.target.line ? ` (línea ${item.target.line})` : "";
+                return el(
                   "tr",
                   {},
                   el("td", {}, item.description),
                   el("td", {}, item.field),
                   el("td", {}, `${item.source.number} (línea ${item.source.line}): `, el("strong", {}, formatQuantity(item.source.value))),
-                  el("td", {}, `${item.target.number}${item.target.line ? ` (línea ${item.target.line})` : ""}: `, el("strong", {}, formatQuantity(item.target.value))),
-                ),
-              ),
+                  el("td", {}, `${item.target.number}${targetLine}: `, el("strong", {}, formatQuantity(item.target.value))),
+                );
+              }),
             ),
           ),
         ),
@@ -146,7 +149,7 @@ function discrepanciesPanel(doc) {
       body.replaceChildren(errorState(error.message, load));
     }
   };
-  load();
+  void load();
   return card("Discrepancias entre documentos", body);
 }
 
@@ -196,7 +199,7 @@ function integrityPanel(doc) {
       }
     }
   };
-  load();
+  void load();
   return card("Integridad de los eventos", body, {
     actions: button("Verificar de nuevo", { variant: "secondary", iconName: "shield", onclick: load }),
   });
@@ -245,7 +248,7 @@ export async function detail(root, route) {
               try {
                 await cancelDocument(doc.id);
                 toast(`${doc.number} anulado.`);
-                show();
+                void show();
               } catch (error) {
                 toast(error.message, "error");
               }
@@ -290,5 +293,5 @@ export async function detail(root, route) {
       ...sections,
     );
   };
-  show();
+  void show();
 }

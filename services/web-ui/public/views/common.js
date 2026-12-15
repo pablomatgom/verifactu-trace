@@ -18,14 +18,11 @@ export function pageHeader(title, subtitle, ...actions) {
 }
 
 export function card(title, content, { actions, id } = {}) {
-  return el(
-    "section",
-    { class: "card", id },
-    title || actions
-      ? el("div", { class: "card-head" }, title ? el("h2", {}, title) : el("span"), actions ?? null)
-      : null,
-    content,
-  );
+  let head = null;
+  if (title || actions) {
+    head = el("div", { class: "card-head" }, title ? el("h2", {}, title) : el("span"), actions ?? null);
+  }
+  return el("section", { class: "card", id }, head, content);
 }
 
 export function documentHref(id) {
@@ -37,7 +34,7 @@ export function documentLink(document, label) {
 }
 
 export function typeBadge(type) {
-  return badge(DOCUMENT_LABELS[type] ?? type, `type-${type.toLowerCase().replace(/_/g, "-")}`);
+  return badge(DOCUMENT_LABELS[type] ?? type, `type-${type.toLowerCase().replaceAll("_", "-")}`);
 }
 
 export function statusBadge(status) {
