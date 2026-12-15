@@ -92,6 +92,13 @@ services:
       redis:
         condition: service_healthy
 
+  # The static page of the query interface; only the gateway reaches it.
+  web-ui:
+    build: ./services/web-ui
+    restart: unless-stopped
+    networks:
+      - edge
+
   api-gateway:
     build: ./services/api-gateway
     restart: unless-stopped
@@ -101,6 +108,8 @@ services:
     networks:
       - edge
     depends_on:
+      web-ui:
+        condition: service_healthy
       document-service:
         condition: service_healthy
       traceability-service:
