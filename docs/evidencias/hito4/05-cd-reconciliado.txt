@@ -1,0 +1,37 @@
+﻿CD tras reconciliar con terraform apply: la auditoría pasa y se despliega
+Ejecución: https://github.com/pablomatgom/verifactu-trace/actions/runs/49330291711
+
+Evento: workflow_dispatch  Commit: 4845818  Resultado: success
+  Audit the infrastructure (drift): success
+  Images are published: success
+  Deploy: success
+
+Extracto del log:
+[Audit the infrastructure (drift) / Plan] No changes. Your infrastructure matches the configuration.
+[Images are published / Wait for the Docker workflow of the commit] The images of 4845818 are published
+[Deploy / Update the instance] Command 26f35ee0-35b9-4870-a75c-197401f5009f sent to i-0ce0c75b3bf1f23ac
+[Deploy / Update the instance] Status: Success
+[Deploy / Update the instance] Image ghcr.io/pablomatgom/verifactu-trace/api-gateway:sha-4845818 Pulled
+[Deploy / Update the instance] Image ghcr.io/pablomatgom/verifactu-trace/traceability-service:sha-4845818 Pulled
+[Deploy / Update the instance] Image ghcr.io/pablomatgom/verifactu-trace/submission-service:sha-4845818 Pulled
+[Deploy / Update the instance] Image ghcr.io/pablomatgom/verifactu-trace/document-service:sha-4845818 Pulled
+[Deploy / Update the instance] Image redis:7-alpine Pulled
+[Deploy / Update the instance] Image postgres:17-alpine Pulled
+[Deploy / Update the instance] Container verifactu-traceability-service-1 Running
+[Deploy / Update the instance] Container verifactu-submission-service-1 Running
+[Deploy / Update the instance] Container verifactu-api-gateway-1 Running
+[Deploy / Update the instance] Container verifactu-postgres-1 Running
+[Deploy / Update the instance] Container verifactu-redis-1 Running
+[Deploy / Update the instance] Container verifactu-document-service-1 Running
+[Deploy / Update the instance] == Deploying sha-4845818 (running now: sha-4845818)
+[Deploy / Update the instance] verifactu-api-gateway-1            ghcr.io/pablomatgom/verifactu-trace/api-gateway:sha-4845818            "/docker-entrypoint.…"   api-gateway            12 minutes ago   Up 11 minutes (healthy)   0.0.0.0:80->8080/tcp, [::]:80->8080/tcp
+[Deploy / Update the instance] verifactu-document-service-1       ghcr.io/pablomatgom/verifactu-trace/document-service:sha-4845818       "sh -c 'alembic upgr…"   document-service       12 minutes ago   Up 12 minutes (healthy)   8001/tcp
+[Deploy / Update the instance] verifactu-postgres-1               postgres:17-alpine                                                     "docker-entrypoint.s…"   postgres               20 minutes ago   Up 20 minutes (healthy)
+[Deploy / Update the instance] verifactu-redis-1                  redis:7-alpine                                                         "docker-entrypoint.s…"   redis                  20 minutes ago   Up 20 minutes (healthy)
+[Deploy / Update the instance] verifactu-submission-service-1     ghcr.io/pablomatgom/verifactu-trace/submission-service:sha-4845818     "sh -c 'alembic upgr…"   submission-service     12 minutes ago   Up 12 minutes (healthy)   8003/tcp
+[Deploy / Update the instance] verifactu-traceability-service-1   ghcr.io/pablomatgom/verifactu-trace/traceability-service:sha-4845818   "sh -c 'alembic upgr…"   traceability-service   12 minutes ago   Up 12 minutes (healthy)   8002/tcp
+[Deploy / Update the instance] == Done: sha-4845818
+[Deploy / Smoke test] {"status":"ok","service":"api-gateway"}
+[Deploy / Smoke test] {"status":"ok","service":"document-service"}
+[Deploy / Smoke test] {"status":"ok","service":"traceability-service"}
+[Deploy / Smoke test] {"status":"ok","service":"submission-service"}

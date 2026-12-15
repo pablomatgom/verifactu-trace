@@ -1,0 +1,24 @@
+﻿Región y cifrado de los recursos del proyecto (solo comandos de lectura)
+
+$ terraform output region
+"eu-north-1"
+
+$ aws ec2 describe-instances --region eu-north-1 --filters Name=tag:Project,Values=verifactu-trace Name=instance-state-name,Values=running --query "Reservations[].Instances[].[InstanceId,Placement.AvailabilityZone,InstanceType]" --output text
+i-0ce0c75b3bf1f23ac	eu-north-1a	t3.small
+
+$ aws ec2 describe-volumes --region eu-north-1 --filters Name=tag:Project,Values=verifactu-trace --query "Volumes[].[VolumeId,AvailabilityZone,Encrypted,Size]" --output text
+vol-04fcd06805a0912cd	eu-north-1a	True	10
+vol-02f2f15d9c002e573	eu-north-1a	True	20
+
+$ aws s3api get-bucket-location --bucket verifactu-trace-tfstate-529470780070 --query LocationConstraint --output text
+eu-north-1
+
+$ aws ssm describe-parameters --region eu-north-1 --query "Parameters[].[Name,Type]" --output text
+/verifactu-trace/db-password	SecureString
+
+$ aws ec2 describe-security-groups --region eu-north-1 --filters Name=group-name,Values=verifactu-trace-compute --query "SecurityGroups[0].IpPermissions[].[FromPort,ToPort,IpRanges[0].CidrIp]" --output text
+80	80	0.0.0.0/0
+
+# Regiones que acepta la variable aws_region (infra/variables.tf)
+16:      ["eu-central-1", "eu-west-1", "eu-west-3", "eu-north-1", "eu-south-1", "eu-south-2"],
+19:    error_message = "The region must be one of the European Union: eu-central-1 (Frankfurt), eu-west-1 (Ireland), eu-west-3 (Paris), eu-north-1 (Stockholm), eu-south-1 (Milan) or eu-south-2 (Spain)."

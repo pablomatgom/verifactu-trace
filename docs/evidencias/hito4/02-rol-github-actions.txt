@@ -1,0 +1,154 @@
+﻿Rol de GitHub Actions: quién puede asumirlo y qué puede hacer
+
+$ aws iam get-role --role-name verifactu-trace-github-actions --query Role.AssumeRolePolicyDocument --output json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Effect": "Allow",
+            "Principal": {
+                "Federated": "arn:aws:iam::529470780070:oidc-provider/token.actions.githubusercontent.com"
+            },
+            "Action": "sts:AssumeRoleWithWebIdentity",
+            "Condition": {
+                "StringEquals": {
+                    "token.actions.githubusercontent.com:sub": "repo:pablomatgom@94850300/verifactu-trace@1407520912:ref:refs/heads/main",
+                    "token.actions.githubusercontent.com:aud": "sts.amazonaws.com"
+                }
+            }
+        }
+    ]
+}
+
+$ aws iam get-role-policy --role-name verifactu-trace-github-actions --policy-name audit-and-deploy --query PolicyDocument --output json
+{
+    "Version": "2012-10-17",
+    "Statement": [
+        {
+            "Action": "s3:ListBucket",
+            "Condition": {
+                "StringLike": {
+                    "s3:prefix": [
+                        "verifactu-trace/terraform.tfstate",
+                        "verifactu-trace/terraform.tfstate.tflock"
+                    ]
+                }
+            },
+            "Effect": "Allow",
+            "Resource": "arn:aws:s3:::verifactu-trace-tfstate-529470780070",
+            "Sid": "StateBucket"
+        },
+        {
+            "Action": "s3:GetObject",
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:s3:::verifactu-trace-tfstate-529470780070/verifactu-trace/terraform.tfstate.tflock",
+                "arn:aws:s3:::verifactu-trace-tfstate-529470780070/verifactu-trace/terraform.tfstate"
+            ],
+            "Sid": "StateRead"
+        },
+        {
+            "Action": [
+                "s3:PutObject",
+                "s3:DeleteObject"
+            ],
+            "Effect": "Allow",
+            "Resource": "arn:aws:s3:::verifactu-trace-tfstate-529470780070/verifactu-trace/terraform.tfstate.tflock",
+            "Sid": "StateLock"
+        },
+        {
+            "Action": "ec2:Describe*",
+            "Effect": "Allow",
+            "Resource": "*",
+            "Sid": "ReadEc2"
+        },
+        {
+            "Action": [
+                "iam:ListRoleTags",
+                "iam:ListRolePolicies",
+                "iam:ListInstanceProfilesForRole",
+                "iam:ListInstanceProfileTags",
+                "iam:ListAttachedRolePolicies",
+                "iam:GetRolePolicy",
+                "iam:GetRole",
+                "iam:GetInstanceProfile"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:iam::529470780070:role/verifactu-trace-*",
+                "arn:aws:iam::529470780070:instance-profile/verifactu-trace-*"
+            ],
+            "Sid": "ReadIam"
+        },
+        {
+            "Action": [
+                "iam:ListOpenIDConnectProviderTags",
+                "iam:GetOpenIDConnectProvider"
+            ],
+            "Effect": "Allow",
+            "Resource": "arn:aws:iam::529470780070:oidc-provider/token.actions.githubusercontent.com",
+            "Sid": "ReadIdentityProvider"
+        },
+        {
+            "Action": [
+                "ssm:GetParameters",
+                "ssm:GetParameter"
+            ],
+            "Effect": "Allow",
+            "Resource": [
+                "arn:aws:ssm:eu-north-1::parameter/aws/service/ami-amazon-linux-latest/*",
+                "arn:aws:ssm:eu-north-1:529470780070:parameter/verifactu-trace/*"
+            ],
+            "Sid": "ReadParameters"
+        },
+        {
+            "Action": [
+                "ssm:ListTagsForResource",
+                "ssm:DescribeParameters"
+            ],
+            "Effect": "Allow",
+            "Resource": "*",
+            "Sid": "DescribeParameters"
+        },
+        {
+            "Action": "kms:Decrypt",
+            "Condition": {
+                "StringEquals": {
+                    "kms:ViaService": "ssm.eu-north-1.amazonaws.com"
+                }
+            },
+            "Effect": "Allow",
+            "Resource": "*",
+            "Sid": "DecryptParameters"
+        },
+        {
+            "Action": "ssm:SendCommand",
+            "Effect": "Allow",
+            "Resource": "arn:aws:ssm:eu-north-1::document/AWS-RunShellScript",
+            "Sid": "SendCommandDocument"
+        },
+        {
+            "Action": "ssm:SendCommand",
+            "Condition": {
+                "StringEquals": {
+                    "ssm:resourceTag/Project": "verifactu-trace"
+                }
+            },
+            "Effect": "Allow",
+            "Resource": "arn:aws:ec2:eu-north-1:529470780070:instance/*",
+            "Sid": "SendCommandInstance"
+        },
+        {
+            "Action": [
+                "ssm:ListCommandInvocations",
+                "ssm:GetCommandInvocation"
+            ],
+            "Effect": "Allow",
+            "Resource": "*",
+            "Sid": "ReadCommandResult"
+        }
+    ]
+}
+
+$ aws iam list-open-id-connect-providers --query OpenIDConnectProviderList[].Arn --output text
+arn:aws:iam::529470780070:oidc-provider/token.actions.githubusercontent.com
