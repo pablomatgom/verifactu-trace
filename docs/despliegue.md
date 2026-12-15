@@ -12,6 +12,7 @@ Quién habla con quién, desde fuera de AWS hasta los discos.
 flowchart LR
     client["Cliente<br/>curl o navegador"]
     dev["Desarrollador<br/>terraform y aws CLI"]
+    gha["GitHub Actions<br/>cd.yml"]
     ghcr["GitHub Container Registry<br/>imágenes de los servicios"]
 
     subgraph aws["AWS · región eu-north-1 (Estocolmo)"]
@@ -38,6 +39,9 @@ flowchart LR
     ec2 -- "docker pull al arrancar" --> ghcr
     ec2 -. "asume el rol" .-> iam
     ec2 -- "lee la contraseña" --> ssm
+    gha -- "OIDC: asume el rol<br/>verifactu-trace-github-actions" --> iam
+    gha -- "terraform plan (solo lectura)" --> s3
+    gha -- "SendCommand: despliega<br/>la versión" --> ssm
     dev -- "terraform apply" --> aws
     dev -- "estado y bloqueo" --> s3
     dev -- "aws ssm start-session<br/>(sin puerto 22)" --> ssm
@@ -134,8 +138,8 @@ sequenceDiagram
 
 El script deja su registro en `/var/log/verifactu-setup.log`, que se lee abriendo una sesión (ver [`aws.md`](aws.md#acceder-a-la-instancia-y-comprobarla)).
 
-## Qué cambia en el Hito 4
+## Despliegue continuo (Hito 4)
 
 - El **gateway** es el único servicio publicado: los puertos 8001 a 8003 se cerraron en el grupo de seguridad y solo está abierto el 80 (ver [`gateway.md`](gateway.md)).
-- Un **pipeline de GitHub Actions** desplegará con un rol de IAM asumido por OIDC, sin guardar claves de acceso.
-- Se acotarán las direcciones que pueden llegar a la instancia (`app_allowed_cidr_blocks` hoy admite `0.0.0.0/0`).
+- Un **pipeline de GitHub Actions** despliega cada versión: audita la infraestructura con `terraform plan`, y envía el nuevo `compose.yaml` a la instancia por Systems Manager. Se autentica con un rol de IAM asumido por OIDC, sin guardar claves de acceso (ver [`cd.md`](cd.md)). Las decisiones del hito están en [`hito4.md`](hito4.md).
+- `app_allowed_cidr_blocks` sigue admitiendo `0.0.0.0/0`: la API es pública, y limitarla a unas direcciones impediría usarla.

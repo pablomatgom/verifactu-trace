@@ -431,6 +431,8 @@ Toda la infraestructura y todos los datos están en **`eu-north-1` (Estocolmo, S
 
 ### Verificación del patrón Reconciler
 
+> Esta sección describe el experimento del Hito 3, hecho con la `v0.3.0`, cuando cada servicio tenía su propio puerto (de ahí la regla del puerto 8002). Desde el Hito 4 el sistema tiene un solo puerto público, el 80, y la misma verificación la ejecuta el pipeline de despliegue en cada versión: ver [`docs/hito4.md`](docs/hito4.md#auditoría-del-patrón-reconciler-en-el-pipeline).
+
 El patrón *Reconciler* consiste en comparar de forma continua el estado deseado con el real y corregir la diferencia. Terraform lo hace cada vez que se ejecuta: el código es el estado deseado, el estado guardado en S3 es lo que recuerda haber creado, y en cada `plan` consulta a AWS cómo está ahora la infraestructura. El experimento lo comprueba en cuatro fases, con una modificación manual: borrar en la consola de AWS la regla del puerto 8002 del grupo de seguridad `verifactu-trace-compute`.
 
 | Fase | Qué se hace | Qué se observa | Evidencia |
@@ -536,6 +538,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 |---|---|---|
 | **Hito 2**: empaquetado cloud native, entorno local e integración continua | [`docs/hito2.md`](docs/hito2.md): justificación del gestor de tareas, la biblioteca de aserciones, el marco de pruebas y el sistema de CI, y qué lógica de negocio se prueba | [`docs/evidencias/hito2/`](docs/evidencias/hito2/README.md): salida de los comandos y capturas de la CI, GHCR y SonarCloud |
 | **Hito 3**: infraestructura como código en AWS | [`docs/hito3.md`](docs/hito3.md): elección del proveedor y de la persistencia, con sus alternativas, y las decisiones de las capas de red, almacenamiento y cómputo, el experimento del *Reconciler* y cómo crear y destruir la infraestructura | [`docs/evidencias/hito3/`](docs/evidencias/hito3/README.md): salida de los comandos y capturas del experimento del patrón *Reconciler* y del apagado de la infraestructura |
+| **Hito 4**: despliegue continuo, reconciliación automatizada y seguridad | [`docs/hito4.md`](docs/hito4.md): el flujo de despliegue completo, la estrategia de actualización, la auditoría del *Reconciler* en el pipeline, el rol de IAM con OIDC y los secretos, la región de la UE y el RGPD, y dónde se cumple cada entregable | [`docs/evidencias/hito4/`](docs/evidencias/hito4/README.md): logs del CD con y sin deriva, política del rol, región y cifrado de los recursos, y la búsqueda de secretos en los logs |
 
 ## Gestión del proyecto
 

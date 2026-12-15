@@ -1,0 +1,17 @@
+﻿CD con la deriva inducida (regla del puerto 80 borrada a mano): el despliegue se detiene
+Ejecución: https://github.com/pablomatgom/verifactu-trace/actions/runs/49329526573
+
+Evento: workflow_dispatch  Commit: 4845818  Resultado: failure
+  Images are published: success
+  Audit the infrastructure (drift): failure
+  Deploy: skipped
+
+Extracto del log:
+[Audit the infrastructure (drift) / Plan] # module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"] will be created
+[Audit the infrastructure (drift) / Plan] + resource "aws_vpc_security_group_ingress_rule" "app" {
+[Audit the infrastructure (drift) / Plan] + cidr_ipv4              = "0.0.0.0/0"
+[Audit the infrastructure (drift) / Plan] + description            = "Application port 80"
+[Audit the infrastructure (drift) / Plan] + from_port              = 80
+[Audit the infrastructure (drift) / Plan] + to_port                = 80
+[Audit the infrastructure (drift) / Plan] Plan: 1 to add, 0 to change, 0 to destroy.
+[Audit the infrastructure (drift) / Plan] Warning: AWS resource not found during refresh
