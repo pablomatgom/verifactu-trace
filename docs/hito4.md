@@ -31,7 +31,7 @@ Los cuatro pasos que lo hacen posible se decidieron así.
 
 ## Un solo puerto público: el gateway
 
-Hasta el Hito 3 cada servicio tenía su puerto abierto (8001 a 8003). Un contenedor de nginx es ahora el único punto de entrada: enruta cada ruta de la API al servicio que la tiene, y los servicios, PostgreSQL y Redis quedan sin puerto publicado. Se abre solo el puerto 80, lo que simplifica el grupo de seguridad (una regla en lugar de tres), reduce lo expuesto y deja un sitio donde servir la futura interfaz web. Las rutas, la imagen y su prueba en el CI están en [`gateway.md`](gateway.md).
+Hasta el Hito 3 cada servicio tenía su puerto abierto (8001 a 8003). Un contenedor de nginx es ahora el único punto de entrada: enruta cada ruta de la API al servicio que la tiene, y los servicios, PostgreSQL y Redis quedan sin puerto publicado. Se abre solo el puerto 80, lo que simplifica el grupo de seguridad (una regla en lugar de tres), reduce lo expuesto y es también el sitio donde se sirve la interfaz web (ver [Interfaz web](#interfaz-web)). Las rutas, la imagen y su prueba en el CI están en [`gateway.md`](gateway.md).
 
 ## Estrategia de actualización
 
@@ -96,6 +96,12 @@ Toda la infraestructura y todos los datos están en `eu-north-1` (Estocolmo, Sue
 
 La región no se puede cambiar sin darse cuenta: `aws_region` solo acepta una lista cerrada de seis regiones de la UE, el CI comprueba además la región del *backend* de S3, y el plan del CD la audita. Los datos de cada recurso, el reparto de roles del RGPD y la limitación del derecho de supresión frente a la cadena de hashes están en [`seguridad.md`](seguridad.md#región-y-rgpd). La demostración, con la región y el cifrado de cada recurso, está en [`01-region-ue.txt`](evidencias/hito4/01-region-ue.txt).
 
+## Interfaz web
+
+La interfaz web no está en el enunciado del hito: es la historia de usuario #76, que quedó pendiente de que existiera el gateway. Una vez hecho, se añadió como un contenedor más, `web-ui` (nginx con ficheros estáticos), que el gateway publica bajo `/ui/`. El navegador habla con un único origen, así que no hace falta CORS, y la página usa solo la API que ya existía.
+
+Entra en el despliegue sin cambiar el pipeline: el `compose.yaml` que envía el CD incluye ahora `web-ui`, y `docker.yml` publica su imagen junto a las demás. Sus decisiones, sus vistas y cómo se prueba están en [`web-ui.md`](web-ui.md).
+
 ## Qué salió mal
 
 Poner en marcha el pipeline tuvo siete incidencias, todas útiles. Están en el historial de [Actions](https://github.com/pablomatgom/verifactu-trace/actions/workflows/cd.yml), y el índice de las evidencias las relaciona con cada ejecución.
@@ -142,6 +148,14 @@ Poner en marcha el pipeline tuvo siete incidencias, todas útiles. Están en el 
 |---|---|
 | Región de la Unión Europea seleccionada explícitamente | `eu-north-1` en [`infra/variables.tf`](../infra/variables.tf), con una lista cerrada de regiones de la UE, y en el `backend` de [`providers.tf`](../infra/providers.tf) |
 | Demostración de que infraestructura y datos residen bajo el RGPD | [`01-region-ue.txt`](evidencias/hito4/01-region-ue.txt): instancia, discos, bucket y parámetro en `eu-north-1`, y discos cifrados. Análisis en [`seguridad.md`](seguridad.md#región-y-rgpd) |
+
+## Versión
+
+El estado entregado del hito es la versión **`v0.4.0`**, un tag anotado sobre `main`. Al subirlo, `docker.yml` publica en GHCR las imágenes `ghcr.io/pablomatgom/verifactu-trace/<servicio>:0.4.0` (y `sha-<commit>`) de las cinco: `document-service`, `traceability-service`, `submission-service`, `api-gateway` y `web-ui`.
+
+A diferencia de la `0.3.0`, que no cambiaba la aplicación, la `0.4.0` sí lo hace: añade el gateway, quita los puertos de los servicios, y suma la interfaz web. El código de los tres servicios no cambia.
+
+Las evidencias del CD ([`evidencias/hito4/`](evidencias/hito4/README.md)) se tomaron con el commit `4845818`, anterior a la interfaz web. Desde entonces ni `cd.yml` ni el código de Terraform han cambiado; solo el `compose.yaml` que despliega el CD (añade `web-ui`), el gateway (añade la ruta `/ui/`) y el CI (comprueba esa ruta y prueba la página). El tag fija lo entregado, y el trabajo posterior en `main` no lo modifica.
 
 ## Mejoras posibles
 
