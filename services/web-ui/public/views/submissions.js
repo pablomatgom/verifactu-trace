@@ -1,5 +1,5 @@
 import { listSubmissions, retrySubmission } from "../api.js";
-import { button, el, emptyState, errorState, icon, pagination, skeleton, toast } from "../dom.js";
+import { button, el, emptyState, errorState, pagination, skeleton, toast } from "../dom.js";
 import { SUBMISSION_STATES, buildHash, canRetry, formatDateTime } from "../lib.js";
 import { busy, card, documentHref, pageHeader, submissionBadge } from "./common.js";
 

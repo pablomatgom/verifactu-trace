@@ -13,33 +13,30 @@
   <body>
     <a class="skip" href="#view">Saltar al contenido</a>
 
-    <div class="app">
-      <aside class="sidebar" id="sidebar">
-        <a class="brand" href="#/">
-          <span class="brand-mark" aria-hidden="true">vt</span>
-          <span class="brand-text">verifactu-trace<small>Trazabilidad de facturas</small></span>
-        </a>
-        <nav aria-label="Principal">
+    <header class="bar">
+      <div class="bar-inner">
+        <a class="brand" href="#/" aria-label="verifactu-trace, ir al panel">verifactu<span>-trace</span></a>
+
+        <button class="bar-btn menu" id="menu" type="button" aria-label="Abrir el menú" aria-controls="sidebar">Menú</button>
+
+        <nav class="topnav" id="sidebar" aria-label="Principal">
           <ul class="nav" id="nav"></ul>
         </nav>
-        <p class="sidebar-foot">Los envíos a la AEAT son simulados.</p>
-      </aside>
 
-      <div class="main">
-        <header class="topbar">
-          <button class="icon-btn menu" id="menu" type="button" aria-label="Abrir el menú">
-            <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M3 6h18M3 12h18M3 18h18" /></svg>
-          </button>
-          <form class="topbar-search" id="search" role="search">
-            <label class="sr-only" for="query">Buscar un documento por número o identificador</label>
-            <input id="query" type="text" autocomplete="off" placeholder="Buscar por número (F-2026-000001) o identificador…" />
-          </form>
-          <button class="icon-btn" id="theme" type="button" aria-label="Cambiar de tema"></button>
-        </header>
+        <form class="bar-search" id="search" role="search">
+          <label class="visually-hidden" for="query">Buscar un documento por número o identificador</label>
+          <input id="query" type="text" autocomplete="off" enterkeyhint="search" placeholder="Buscar F-2026-000001 o un identificador" />
+        </form>
 
-        <main id="view" tabindex="-1"></main>
+        <button class="bar-btn" id="theme" type="button" aria-label="Cambiar de tema"></button>
       </div>
-    </div>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <footer class="foot">
+      <p>Los envíos a la AEAT son simulados.</p>
+    </footer>
 
     <div id="toasts" aria-live="polite"></div>
     <noscript><p class="noscript">Esta página necesita JavaScript.</p></noscript>

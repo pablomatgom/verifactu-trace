@@ -1,4 +1,4 @@
-import { el, emptyState, icon, toast } from "./dom.js";
+import { el, emptyState, icon, labelTables, toast } from "./dom.js";
 import { parseRoute } from "./lib.js";
 import { create } from "./views/create.js";
 import { dashboard } from "./views/dashboard.js";
@@ -61,11 +61,15 @@ themeButton.addEventListener("click", () => {
 const nav = document.getElementById("nav");
 for (const section of SECTIONS) {
   nav.append(
-    el("li", {}, el("a", { class: "nav-link", href: `#/${section.key}`, "data-section": section.key }, icon(section.icon, 18), section.label)),
+    el("li", {}, el("a", { class: "nav-link", href: `#/${section.key}`, "data-section": section.key }, section.label)),
   );
 }
 
-document.getElementById("menu").addEventListener("click", () => sidebar.classList.toggle("open"));
+const menuButton = document.getElementById("menu");
+menuButton.addEventListener("click", () => {
+  const open = sidebar.classList.toggle("open");
+  menuButton.setAttribute("aria-expanded", String(open));
+});
 
 function render() {
   if (cleanup) cleanup();
@@ -81,6 +85,7 @@ function render() {
     else link.removeAttribute("aria-current");
   }
   sidebar.classList.remove("open");
+  menuButton.setAttribute("aria-expanded", "false");
 
   if (!section) {
     document.title = "No encontrado · verifactu-trace";
@@ -119,5 +124,6 @@ searchForm.addEventListener("submit", async (event) => {
   }
 });
 
+labelTables(view);
 window.addEventListener("hashchange", render);
 render();

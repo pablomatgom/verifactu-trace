@@ -76,11 +76,11 @@ export function badge(label, tone = "muted") {
   return el("span", { class: `badge ${tone}` }, label);
 }
 
-export function emptyState(iconName, title, text, action) {
+// The first argument (an icon name) is kept so the callers do not change; an empty state is words.
+export function emptyState(_iconName, title, text, action) {
   return el(
     "div",
     { class: "empty" },
-    el("div", { class: "empty-icon" }, icon(iconName, 28)),
     el("h3", {}, title),
     text ? el("p", { class: "muted" }, text) : null,
     action ?? null,
@@ -91,10 +91,9 @@ export function errorState(message, retry) {
   return el(
     "div",
     { class: "empty error-state", role: "alert" },
-    el("div", { class: "empty-icon" }, icon("alert", 28)),
     el("h3", {}, "No se ha podido cargar"),
     el("p", { class: "muted" }, message),
-    retry ? el("button", { class: "btn secondary", type: "button", onclick: retry }, icon("refresh", 16), "Reintentar") : null,
+    retry ? el("button", { class: "btn secondary", type: "button", onclick: retry }, "Reintentar") : null,
   );
 }
 
@@ -107,13 +106,9 @@ export function skeleton(rows = 4) {
   );
 }
 
-export function button(label, { variant = "secondary", iconName, onclick, type = "button", disabled } = {}) {
-  return el(
-    "button",
-    { class: `btn ${variant}`, type, onclick, disabled },
-    iconName ? icon(iconName, 16) : null,
-    label,
-  );
+// Buttons are words: `iconName` is accepted and ignored, so the callers keep their signature.
+export function button(label, { variant = "secondary", onclick, type = "button", disabled } = {}) {
+  return el("button", { class: `btn ${variant}`, type, onclick, disabled }, label);
 }
 
 // --- Toasts and dialogs ------------------------------------------------------------------
@@ -206,4 +201,23 @@ export function pagination({ page, size, total, onPage }) {
       el("button", { class: "pager-btn", type: "button", disabled: page >= last, onclick: () => onPage(page + 1) }, "›"),
     ),
   );
+}
+
+// --- Tables on a phone ---------------------------------------------------------------------
+
+// Gives every cell the text of its column head (data-label), so the stylesheet can stack each row
+// as a labelled block on a narrow screen instead of cutting the table off. It labels the tables
+// that exist and the ones the views draw later.
+export function labelTables(root) {
+  const label = (table) => {
+    const heads = [...table.querySelectorAll("thead th")].map((th) => th.textContent.trim());
+    for (const row of table.querySelectorAll("tbody tr")) {
+      [...row.children].forEach((cell, index) => {
+        if (heads[index] && !cell.hasAttribute("data-label")) cell.setAttribute("data-label", heads[index]);
+      });
+    }
+  };
+  const run = () => root.querySelectorAll("table.table").forEach(label);
+  new MutationObserver(run).observe(root, { childList: true, subtree: true });
+  run();
 }

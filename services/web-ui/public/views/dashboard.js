@@ -1,31 +1,71 @@
 import { countOf, health, listDocuments, listSubmissions, retrySubmission } from "../api.js";
-import { badge, button, el, emptyState, errorState, icon, skeleton, toast } from "../dom.js";
+import { button, el, emptyState, errorState, skeleton, toast } from "../dom.js";
 import { buildHash, canRetry, formatAmount, formatDate } from "../lib.js";
-import { busy, card, documentHref, documentLink, pageHeader, statusBadge, submissionBadge } from "./common.js";
+import { busy, card, documentHref, documentLink, pageHeader, submissionBadge } from "./common.js";
 
-const DOCUMENT_KPIS = [
-  { label: "Pedidos", type: "ORDER", icon: "file" },
-  { label: "Albaranes", type: "DELIVERY_NOTE", icon: "truck" },
-  { label: "Facturas", type: "INVOICE", icon: "receipt" },
-  { label: "Rectificativas", type: "CORRECTIVE_INVOICE", icon: "undo" },
+const DOCUMENT_ROWS = [
+  { label: "Pedidos", type: "ORDER" },
+  { label: "Albaranes", type: "DELIVERY_NOTE" },
+  { label: "Facturas", type: "INVOICE" },
+  { label: "Rectificativas", type: "CORRECTIVE_INVOICE" },
 ];
 
-function kpi({ label, value, iconName, href, tone = "" }) {
+const SUBMISSION_ROWS = [
+  { label: "Aceptadas", statuses: ["ACCEPTED"] },
+  { label: "En curso", statuses: ["PENDING", "SENT", "RETRYING"] },
+  { label: "Rechazadas", statuses: ["REJECTED"], alert: true },
+  { label: "Fallidas", statuses: ["FAILED"], alert: true },
+];
+
+// A ruled list of figures: the label on the left, the figure on the right, the whole row a link.
+function figures(rows) {
   return el(
-    "a",
-    { class: `kpi ${tone}`, href },
-    el("span", { class: "kpi-icon" }, icon(iconName, 20)),
-    el("span", { class: "kpi-body" }, el("span", { class: "kpi-value" }, String(value)), el("span", { class: "kpi-label" }, label)),
+    "ul",
+    { class: "figures" },
+    ...rows.map(({ label, value, href, alert }) =>
+      el(
+        "li",
+        {},
+        el("a", { href }, el("span", {}, label), el("span", { class: `figure${alert && value > 0 ? " alert" : ""}` }, String(value))),
+      ),
+    ),
   );
 }
 
-function healthPanel(checks) {
+// The queue: what has not reached the AEAT and a person has to look at.
+function queue(items, reload) {
+  if (items.length === 0) {
+    return emptyState("check", "Nada pendiente", "No hay envíos rechazados ni fallidos.");
+  }
   return el(
     "ul",
-    { class: "health" },
-    ...checks.map(({ name, ok }) =>
-      el("li", {}, el("span", { class: `dot ${ok ? "ok" : "error"}` }), name, el("span", { class: "muted" }, ok ? "Operativo" : "No responde")),
-    ),
+    { class: "queue" },
+    ...items.map((submission) => {
+      const retry = canRetry(submission.status)
+        ? el("button", { class: "btn secondary small", type: "button" }, "Reintentar")
+        : null;
+      if (retry) {
+        retry.addEventListener("click", () =>
+          busy(retry, async () => {
+            try {
+              await retrySubmission(submission.id);
+              toast("Envío en cola de nuevo.");
+              reload();
+            } catch (error) {
+              toast(error.message, "error");
+            }
+          }),
+        );
+      }
+      return el(
+        "li",
+        {},
+        el("a", { class: "doc-link", href: documentHref(submission.invoice_id) }, submission.invoice_number ?? submission.invoice_id.slice(0, 8)),
+        submissionBadge(submission),
+        el("span", { class: "queue-error" }, submission.last_error ?? ""),
+        retry,
+      );
+    }),
   );
 }
 
@@ -39,7 +79,7 @@ function recentTable(items) {
     el(
       "table",
       { class: "table" },
-      el("thead", {}, el("tr", {}, el("th", {}, "Número"), el("th", {}, "Cliente"), el("th", {}, "Fecha"), el("th", { class: "num" }, "Total"))),
+      el("thead", {}, el("tr", {}, el("th", {}, "Número"), el("th", {}, "Cliente"), el("th", { class: "num" }, "Fecha"), el("th", { class: "num" }, "Total"))),
       el(
         "tbody",
         {},
@@ -49,7 +89,7 @@ function recentTable(items) {
             {},
             el("td", {}, documentLink(item)),
             el("td", {}, item.customer.name),
-            el("td", {}, formatDate(item.issue_date)),
+            el("td", { class: "num" }, formatDate(item.issue_date)),
             el("td", { class: "num" }, formatAmount(item.total)),
           ),
         ),
@@ -58,113 +98,78 @@ function recentTable(items) {
   );
 }
 
+// One line of text: every service answers, or the ones that do not are named.
+function services(checks) {
+  const down = checks.filter(({ ok }) => !ok);
+  if (down.length === 0) {
+    return el("p", {}, `Los ${checks.length} servicios responden: ${checks.map(({ name }) => name.toLowerCase()).join(", ")}.`);
+  }
+  return el(
+    "p",
+    { class: "alert-text", role: "alert" },
+    `No responde: ${down.map(({ name }) => name.toLowerCase()).join(", ")}.`,
+  );
+}
+
 export async function dashboard(root) {
-  const documentsCard = el("div", { class: "kpis" }, skeleton(1));
-  const submissionsCard = el("div", { class: "kpis" }, skeleton(1));
-  const attention = el("div", {}, skeleton(3));
-  const recent = el("div", {}, skeleton(4));
-  const status = el("div", {}, skeleton(2));
+  const queueBox = el("div", {}, skeleton(3));
+  const documentsBox = el("div", {}, skeleton(4));
+  const submissionsBox = el("div", {}, skeleton(4));
+  const recentBox = el("div", {}, skeleton(4));
+  const servicesBox = el("div", {}, skeleton(1));
 
   root.replaceChildren(
-    pageHeader("Panel", "Resumen de documentos, envíos a la AEAT y estado del sistema", button("Nuevo pedido", { variant: "primary", iconName: "plus", onclick: () => (location.hash = "#/nuevo/pedido") })),
-    el("h2", { class: "section-title" }, "Documentos"),
-    documentsCard,
-    el("h2", { class: "section-title" }, "Envíos a la AEAT"),
-    submissionsCard,
-    el(
-      "div",
-      { class: "grid two" },
-      card("Requieren atención", attention),
-      card("Estado del sistema", status),
+    pageHeader(
+      "Panel",
+      "Lo que hay que revisar, las cifras y las últimas facturas",
+      button("Nuevo pedido", { variant: "primary", onclick: () => (location.hash = "#/nuevo/pedido") }),
     ),
-    card("Últimas facturas", recent, {
-      actions: el("a", { class: "btn ghost small", href: buildHash(["documentos"], { type: "INVOICE" }) }, "Ver todas", icon("arrow", 14)),
+    card("Requieren atención", queueBox),
+    el("div", { class: "columns" }, card("Documentos", documentsBox), card("Envíos a la AEAT", submissionsBox)),
+    card("Últimas facturas", recentBox, {
+      actions: el("a", { class: "text-link", href: buildHash(["documentos"], { type: "INVOICE" }) }, "Ver todas las facturas"),
     }),
+    card("Estado del sistema", servicesBox),
   );
 
-  const load = async (target, work, fallback) => {
+  const load = async (target, work) => {
     try {
       target.replaceChildren(await work());
     } catch (error) {
-      target.replaceChildren(errorState(error.message, fallback));
+      target.replaceChildren(errorState(error.message, () => dashboard(root)));
     }
   };
 
-  load(documentsCard, async () => {
-    const totals = await Promise.all(DOCUMENT_KPIS.map(({ type }) => countOf(listDocuments, { type })));
-    return el(
-      "div",
-      { class: "kpis-row" },
-      ...DOCUMENT_KPIS.map((item, index) =>
-        kpi({ label: item.label, value: totals[index], iconName: item.icon, href: buildHash(["documentos"], { type: item.type }) }),
-      ),
-    );
-  }, () => dashboard(root));
-
-  load(submissionsCard, async () => {
-    const groups = [
-      { label: "Aceptadas", statuses: ["ACCEPTED"], tone: "ok", icon: "check" },
-      { label: "En curso", statuses: ["PENDING", "SENT", "RETRYING"], tone: "wait", icon: "send" },
-      { label: "Rechazadas", statuses: ["REJECTED"], tone: "error", icon: "x" },
-      { label: "Fallidas", statuses: ["FAILED"], tone: "error", icon: "alert" },
-    ];
-    const totals = await Promise.all(
-      groups.map(async ({ statuses }) => {
-        const counts = await Promise.all(statuses.map((value) => countOf(listSubmissions, { status: value })));
-        return counts.reduce((sum, value) => sum + value, 0);
-      }),
-    );
-    return el(
-      "div",
-      { class: "kpis-row" },
-      ...groups.map((group, index) =>
-        kpi({ label: group.label, value: totals[index], iconName: group.icon, tone: group.tone, href: buildHash(["envios"], { status: group.statuses.length === 1 ? group.statuses[0] : "" }) }),
-      ),
-    );
-  }, () => dashboard(root));
-
-  load(attention, async () => {
+  load(queueBox, async () => {
     const [rejected, failed] = await Promise.all([
       listSubmissions({ status: "REJECTED", size: 5 }),
       listSubmissions({ status: "FAILED", size: 5 }),
     ]);
-    const items = [...rejected.items, ...failed.items].slice(0, 6);
-    if (items.length === 0) {
-      return emptyState("check", "Todo en orden", "No hay envíos rechazados ni fallidos.");
-    }
-    return el(
-      "ul",
-      { class: "attention" },
-      ...items.map((submission) => {
-        const row = el("li", {});
-        const retry = canRetry(submission.status)
-          ? el("button", { class: "btn secondary small", type: "button" }, icon("refresh", 14), "Reintentar")
-          : null;
-        if (retry) {
-          retry.addEventListener("click", () =>
-            busy(retry, async () => {
-              try {
-                await retrySubmission(submission.id);
-                toast("Envío en cola de nuevo.");
-                dashboard(root);
-              } catch (error) {
-                toast(error.message, "error");
-              }
-            }),
-          );
-        }
-        row.append(
-          el("a", { class: "doc-link", href: documentHref(submission.invoice_id) }, submission.invoice_number ?? submission.invoice_id.slice(0, 8)),
-          submissionBadge(submission),
-          el("span", { class: "muted grow" }, submission.last_error ?? ""),
-          retry,
-        );
-        return row;
+    return queue([...rejected.items, ...failed.items].slice(0, 6), () => dashboard(root));
+  });
+
+  load(documentsBox, async () => {
+    const totals = await Promise.all(DOCUMENT_ROWS.map(({ type }) => countOf(listDocuments, { type })));
+    return figures(DOCUMENT_ROWS.map((row, index) => ({ label: row.label, value: totals[index], href: buildHash(["documentos"], { type: row.type }) })));
+  });
+
+  load(submissionsBox, async () => {
+    const totals = await Promise.all(
+      SUBMISSION_ROWS.map(async ({ statuses }) => {
+        const counts = await Promise.all(statuses.map((value) => countOf(listSubmissions, { status: value })));
+        return counts.reduce((sum, value) => sum + value, 0);
       }),
     );
-  }, () => dashboard(root));
+    return figures(
+      SUBMISSION_ROWS.map((row, index) => ({
+        label: row.label,
+        value: totals[index],
+        alert: row.alert,
+        href: buildHash(["envios"], { status: row.statuses.length === 1 ? row.statuses[0] : "" }),
+      })),
+    );
+  });
 
-  load(status, async () => healthPanel(await health()), () => dashboard(root));
-
-  load(recent, async () => recentTable((await listDocuments({ type: "INVOICE", size: 6 })).items), () => dashboard(root));
+  load(recentBox, async () => recentTable((await listDocuments({ type: "INVOICE", size: 6 })).items));
+  load(servicesBox, async () => services(await health()));
 }

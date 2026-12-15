@@ -40,7 +40,8 @@ export function submissionPanel(invoiceId) {
         ["Último error", submission.last_error],
         ["Próximo intento", submission.next_attempt_at ? formatDateTime(submission.next_attempt_at) : null],
       ]),
-      retry,
+      // replaceChildren writes a null as the text "null": only a real button goes in.
+      ...(retry ? [retry] : []),
     );
   };
 

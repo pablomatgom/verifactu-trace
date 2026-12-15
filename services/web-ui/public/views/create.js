@@ -1,5 +1,5 @@
 import { createCorrection, createDeliveryNote, createInvoice, createOrder, getDocument, listDocuments } from "../api.js";
-import { button, el, emptyState, errorState, icon, skeleton, toast } from "../dom.js";
+import { button, el, emptyState, errorState, skeleton, toast } from "../dom.js";
 import {
   MAX_REASON,
   buildOrder,
@@ -13,24 +13,24 @@ import {
 import { busy, card, documentHref, pageHeader } from "./common.js";
 
 const KINDS = [
-  { key: "pedido", label: "Pedido", icon: "file" },
-  { key: "albaran", label: "Albarán", icon: "truck" },
-  { key: "factura", label: "Factura", icon: "receipt" },
-  { key: "rectificativa", label: "Rectificativa", icon: "undo" },
+  { key: "pedido", label: "Pedido" },
+  { key: "albaran", label: "Albarán" },
+  { key: "factura", label: "Factura" },
+  { key: "rectificativa", label: "Rectificativa" },
 ];
 
 function tabs(active) {
   return el(
     "nav",
     { class: "tabs", "aria-label": "Qué crear" },
-    ...KINDS.map(({ key, label, icon: name }) =>
-      el("a", { class: `tab${key === active ? " active" : ""}`, href: `#/nuevo/${key}`, "aria-current": key === active ? "page" : null }, icon(name, 16), label),
+    ...KINDS.map(({ key, label }) =>
+      el("a", { class: `tab${key === active ? " active" : ""}`, href: `#/nuevo/${key}`, "aria-current": key === active ? "page" : null }, label),
     ),
   );
 }
 
 function problems(list) {
-  return el("div", { class: "notice error", role: "alert" }, icon("alert", 18), el("ul", {}, ...list.map((text) => el("li", {}, text))));
+  return el("div", { class: "notice error", role: "alert" }, el("ul", {}, ...list.map((text) => el("li", {}, text))));
 }
 
 // Shows the problems of a form above its button, or nothing if there are none.
@@ -71,7 +71,7 @@ function lineRow(onChange, remove) {
     cell("quantity", { inputmode: "decimal", placeholder: "1", required: true }),
     cell("unit_price", { inputmode: "decimal", placeholder: "0,00", required: true }),
     cell("vat_rate", { inputmode: "decimal", placeholder: "21", value: "21" }),
-    el("td", {}, el("button", { class: "icon-btn", type: "button", title: "Quitar la línea", "aria-label": "Quitar la línea", onclick: remove }, icon("x", 16))),
+    el("td", { class: "row-action" }, el("button", { class: "btn secondary small", type: "button", onclick: remove }, "Quitar")),
   );
 }
 
@@ -178,7 +178,7 @@ function picker({ label, params, selectedId, render }) {
       }
       select.replaceChildren(
         el("option", { value: "" }, "Elige uno…"),
-        ...page.items.map((item) => el("option", { value: item.id, selected: item.id === selectedId }, `${item.number} · ${item.customer.name} · ${formatAmount(item.total)}`)),
+        ...page.items.map((item) => el("option", { value: item.id, selected: item.id === selectedId }, `${item.number}, ${item.customer.name}, ${formatAmount(item.total)}`)),
       );
       if (selectedId && page.items.some((item) => item.id === selectedId)) choose(selectedId);
     })

@@ -1,5 +1,5 @@
 import { cancelDocument, getChain, getDiscrepancies, getDocument, getEvents, getVerification } from "../api.js";
-import { badge, button, confirmDialog, copyText, el, emptyState, errorState, icon, skeleton, toast } from "../dom.js";
+import { badge, button, confirmDialog, copyText, el, emptyState, errorState, skeleton, toast } from "../dom.js";
 import {
   DOCUMENT_LABELS,
   describeVerification,
@@ -14,9 +14,9 @@ import { busy, card, documentHref, documentLink, facts, pageHeader, statusBadge,
 import { submissionPanel } from "./submission-panel.js";
 
 const ACTIONS = {
-  deliver: (doc) => el("a", { class: "btn primary", href: `#/nuevo/albaran?order=${doc.id}` }, icon("truck", 16), "Crear albarán"),
-  invoice: (doc) => el("a", { class: "btn primary", href: `#/nuevo/factura?note=${doc.id}` }, icon("receipt", 16), "Emitir factura"),
-  correct: (doc) => el("a", { class: "btn secondary", href: `#/nuevo/rectificativa?invoice=${doc.id}` }, icon("undo", 16), "Rectificar"),
+  deliver: (doc) => el("a", { class: "btn primary", href: `#/nuevo/albaran?order=${doc.id}` }, "Crear albarán"),
+  invoice: (doc) => el("a", { class: "btn primary", href: `#/nuevo/factura?note=${doc.id}` }, "Emitir factura"),
+  correct: (doc) => el("a", { class: "btn secondary", href: `#/nuevo/rectificativa?invoice=${doc.id}` }, "Rectificar"),
 };
 
 function linesTable(doc) {
@@ -82,20 +82,20 @@ function chainPanel(invoice) {
   const load = async () => {
     try {
       const { chain } = await getChain(invoice.id);
-      const steps = [];
-      chain.forEach((item, index) => {
-        if (index > 0) steps.push(el("span", { class: "chain-arrow", "aria-hidden": "true" }, icon("arrow", 20)));
-        steps.push(
+      const steps = chain.map((item) =>
+        el(
+          "li",
+          {},
           el(
             "a",
             { class: `chain-step${item.id === invoice.id ? " current" : ""}`, href: documentHref(item.id), "aria-current": item.id === invoice.id ? "page" : null },
             el("span", { class: "chain-type" }, DOCUMENT_LABELS[item.type] ?? item.type),
-            el("strong", {}, item.number),
-            el("span", { class: "muted small" }, formatDate(item.issue_date)),
+            el("strong", { class: "figure" }, item.number),
+            el("span", { class: "muted" }, formatDate(item.issue_date)),
           ),
-        );
-      });
-      body.replaceChildren(el("div", { class: "chain" }, ...steps));
+        ),
+      );
+      body.replaceChildren(el("ol", { class: "chain" }, ...steps));
     } catch (error) {
       body.replaceChildren(errorState(error.message, load));
     }
@@ -112,7 +112,7 @@ function discrepanciesPanel(doc) {
       const report = await getDiscrepancies(doc.id);
       if (report.discrepancies.length === 0) {
         body.replaceChildren(
-          el("p", { class: "notice ok" }, icon("check", 16), `Los ${report.compared.length} documentos de la cadena coinciden línea a línea.`),
+          el("p", { class: "notice ok" }, `Los ${report.compared.length} documentos de la cadena coinciden línea a línea.`),
         );
         return;
       }
@@ -163,12 +163,13 @@ function eventsList(events, firstInvalidSequence) {
         el(
           "div",
           { class: "event-head" },
-          el("strong", {}, `${event.sequence}. ${event.event_type}`),
+          el("span", { class: "figure event-seq" }, String(event.sequence)),
+          el("strong", {}, event.event_type),
           broken ? badge("Aquí se rompe", "error") : null,
           untrusted ? badge("No fiable", "wait") : null,
-          el("span", { class: "muted small" }, formatDateTime(event.occurred_at)),
+          el("span", { class: "muted event-time" }, formatDateTime(event.occurred_at)),
         ),
-        el("code", { class: "hash", title: event.hash }, `hash ${event.hash.slice(0, 20)}…`),
+        el("code", { class: "hash", title: event.hash }, event.hash.slice(0, 24)),
         el("details", {}, el("summary", {}, "Datos del evento"), el("pre", {}, JSON.stringify(event.payload, null, 2))),
       );
     }),
@@ -184,7 +185,7 @@ function integrityPanel(doc) {
       const [verification, history] = await Promise.all([getVerification(doc.id), getEvents(doc.id)]);
       const summary = describeVerification(verification);
       body.replaceChildren(
-        el("p", { class: `notice ${summary.valid ? "ok" : "error"}`, role: summary.valid ? "status" : "alert" }, icon(summary.valid ? "shield" : "alert", 18), summary.text),
+        el("p", { class: `notice ${summary.valid ? "ok" : "error"}`, role: summary.valid ? "status" : "alert" }, summary.text),
         eventsList(history.events, summary.firstInvalidSequence),
       );
     } catch (error) {
@@ -263,7 +264,8 @@ export async function detail(root, route) {
           facts([
             ["Tipo", typeBadge(doc.type)],
             ["Estado", statusBadge(doc.status)],
-            ["Cliente", `${doc.customer.name} · ${doc.customer.tax_id}`],
+            ["Cliente", doc.customer.name],
+            ["NIF", doc.customer.tax_id],
             ["Fecha de emisión", formatDate(doc.issue_date)],
             ["Documento anterior", doc.parent_id ? parent : null],
             ["Identificador", el("code", { class: "id" }, doc.id)],

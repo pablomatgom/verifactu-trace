@@ -64,10 +64,12 @@ export function facts(pairs) {
 // Disables a button while its action runs, so a double click does not send two requests.
 export async function busy(button, action) {
   button.disabled = true;
+  button.setAttribute("aria-busy", "true");
   try {
     return await action();
   } finally {
     button.disabled = false;
+    button.removeAttribute("aria-busy");
   }
 }
 

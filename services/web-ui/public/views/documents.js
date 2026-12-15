@@ -1,5 +1,5 @@
 import { listDocuments } from "../api.js";
-import { button, el, emptyState, errorState, icon, pagination, skeleton, toast } from "../dom.js";
+import { button, el, emptyState, errorState, pagination, skeleton, toast } from "../dom.js";
 import { DOCUMENT_LABELS, DOCUMENT_STATUS, buildHash, describeDocumentStatus, formatAmount, formatDate, toCsv } from "../lib.js";
 import { card, documentLink, pageHeader, statusBadge, typeBadge } from "./common.js";
 
@@ -86,7 +86,7 @@ export async function documents(root, route) {
       "Documentos",
       "Pedidos, albaranes y facturas, con los más recientes primero",
       exportButton,
-      el("a", { class: "btn primary", href: "#/nuevo/pedido" }, icon("plus", 16), "Nuevo"),
+      el("a", { class: "btn primary", href: "#/nuevo/pedido" }, "Nuevo pedido"),
     ),
     card(null, form),
     card(null, results),
@@ -120,7 +120,7 @@ export async function documents(root, route) {
                 el("th", {}, "Número"),
                 el("th", {}, "Tipo"),
                 el("th", {}, "Cliente"),
-                el("th", {}, "Fecha"),
+                el("th", { class: "num" }, "Fecha"),
                 el("th", {}, "Estado"),
                 el("th", { class: "num" }, "Total"),
               ),
@@ -135,7 +135,7 @@ export async function documents(root, route) {
                   el("td", {}, documentLink(item)),
                   el("td", {}, typeBadge(item.type)),
                   el("td", {}, el("div", {}, item.customer.name), el("div", { class: "muted small" }, item.customer.tax_id)),
-                  el("td", {}, formatDate(item.issue_date)),
+                  el("td", { class: "num" }, formatDate(item.issue_date)),
                   el("td", {}, statusBadge(item.status)),
                   el("td", { class: "num" }, formatAmount(item.total)),
                 ),
