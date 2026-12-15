@@ -151,6 +151,7 @@ ghcr.io/pablomatgom/verifactu-trace/web-ui
 | `latest` | En cada push a `main` | Apunta a la última versión de la rama principal |
 | `0.2.0` | Al subir el tag `v0.2.0` | Versión estable, tal y como se etiqueta una release. Es la del Hito 2 |
 | `0.3.0` | Al subir el tag `v0.3.0` | La del Hito 3. Las imágenes son las mismas que las de la `0.2.0`: el hito añade la infraestructura y no cambia el código de los servicios |
+| `0.4.0` | Al subir el tag `v0.4.0` | La del Hito 4. Son cinco imágenes: los tres servicios, `api-gateway` y `web-ui` |
 
 Para publicar una versión estable basta con crear un tag anotado sobre `main` y subirlo:
 
