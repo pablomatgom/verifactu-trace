@@ -35,6 +35,7 @@ docker compose exec postgres psql -U verifactu -d verifactu   # consola de Postg
 
 | Contenedor | Imagen | Función |
 |---|---|---|
+| `web-ui` | construida desde `services/web-ui` | La interfaz web (nginx con ficheros estáticos). Sin puerto publicado: solo la alcanza el gateway, bajo `/ui/` (ver [`web-ui.md`](web-ui.md)) |
 | `api-gateway` | construida desde `services/api-gateway` | Único punto de entrada: enruta cada petición al servicio que corresponde (ver [`gateway.md`](gateway.md)) |
 | `postgres` | `postgres:17-alpine` | Base de datos, con un esquema por servicio |
 | `redis` | `redis:7-alpine` | Cola de eventos entre servicios |

@@ -58,7 +58,7 @@ Cosas que el diagrama deja ver:
 
 ## Dentro de la instancia
 
-Los seis contenedores y las dos redes de Docker.
+Los siete contenedores y las dos redes de Docker.
 
 ```mermaid
 flowchart TB
@@ -71,6 +71,7 @@ flowchart TB
             doc["document-service<br/>:8001"]
             tra["traceability-service<br/>:8002"]
             sub["submission-service<br/>:8003"]
+            ui["web-ui<br/>:8080, página de consulta"]
         end
 
         subgraph data["Red data: interna, sin acceso a Internet"]
@@ -86,6 +87,7 @@ flowchart TB
     gw -- "/orders, /delivery-notes,<br/>/invoices, /documents" --> doc
     gw -- "/traceability" --> tra
     gw -- "/submissions" --> sub
+    gw -- "/ui/" --> ui
 
     doc --> pg
     tra --> pg
