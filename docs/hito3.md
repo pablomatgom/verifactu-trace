@@ -333,7 +333,7 @@ Lo desplegado es el mínimo que cumple el enunciado: una instancia, con PostgreS
 |---|---|---|
 | **RDS** en lugar del contenedor de PostgreSQL (en la subred privada) | Copias automáticas, parches y alta disponibilidad gestionados por AWS | Coste, y complica el `destroy` y la verificación del Reconciler (ver [Persistencia](#persistencia)) |
 | **ElastiCache** en lugar del contenedor de Redis | Los eventos del *stream* sobreviven a la sustitución de la instancia, que hoy los pierde | Coste y complejidad para un solo *stream* |
-| **Varias instancias detrás de un balanceador** (Load Balancer, en varias zonas de disponibilidad) | Hoy, si la instancia cae, el servicio está caído hasta que se sustituya | Una sola instancia basta para la práctica. El balanceador llegaría con el gateway |
+| **Varias instancias detrás de un balanceador** (Load Balancer, en varias zonas de disponibilidad) | Hoy, si la instancia cae, el servicio está caído hasta que se sustituya | Una sola instancia basta para la práctica. El gateway del Hito 4 es un contenedor de nginx en la misma instancia, no un balanceador (ver [`hito4.md`](hito4.md#mejoras-posibles)) |
 | **Secrets Manager** en lugar de Parameter Store | Rotación automática de la contraseña | Parameter Store cubre lo necesario sin coste |
 | **CloudWatch** (registros y alarmas) | Hoy el registro se lee abriendo una sesión en la instancia | Corresponde a la monitorización de un hito posterior |
-| **HTTPS con dominio** (Route 53 y Certificate Manager) | Hoy el tráfico va por HTTP y a una dirección IP que cambia | Se decide con el gateway y la seguridad del Hito 4 |
+| **HTTPS con dominio** (Route 53 y Certificate Manager) | Hoy el tráfico va por HTTP y a una dirección IP que cambia | Quedó fuera del Hito 4: necesita un dominio (ver [`hito4.md`](hito4.md#mejoras-posibles)) |
