@@ -13,7 +13,7 @@ Ambos se lanzan en cada pull request hacia `main` y en cada push a `main`. `dock
 
 ## CI: lint, tests y Terraform
 
-`ci.yml` tiene cuatro trabajos independientes, que se ejecutan en paralelo: `lint`, `terraform`, `test` e `integration`. Si uno falla, los otros terminan igualmente y se ven todos los resultados.
+`ci.yml` tiene cinco trabajos independientes, que se ejecutan en paralelo: `lint`, `terraform`, `test`, `web-ui` e `integration`. Si uno falla, los otros terminan igualmente y se ven todos los resultados.
 
 ### Trabajos
 
@@ -22,7 +22,8 @@ Ambos se lanzan en cada pull request hacia `main` y en cada push a `main`. `dock
 | `lint` | Comprueba el estilo y los errores comunes, y que el código está formateado | `make lint` (`ruff check .` y `ruff format --check .`) |
 | `terraform` | Comprueba el formato y la validez del código de `infra/`, sin credenciales ni estado | `terraform fmt -check`, `terraform init -backend=false` y `terraform validate` (ver [`terraform.md`](terraform.md)) |
 | `test` | Ejecuta las pruebas de un servicio, con una PostgreSQL y una Redis desechables como servicios del trabajo. Una instancia por servicio (`document-service`, `traceability-service` y `submission-service`) | `make test SERVICE=<servicio>` (`python -m pytest` desde `services/<servicio>` |
-| `integration` | Levanta el sistema completo con Docker Compose y comprueba que los cinco contenedores funcionan juntos | `make up` (`docker compose up --build --wait`) |
+| `web-ui` | Prueba la lógica de la página de consulta con el ejecutor de pruebas de Node, que ya trae el runner, y comprueba que sus scripts son válidos (ver [`web-ui.md`](web-ui.md)) | `node --test` desde `services/web-ui` |
+| `integration` | Levanta el sistema completo con Docker Compose y comprueba que todos los contenedores funcionan juntos | `make up` (`docker compose up --build --wait`) |
 
 Ambos usan Python 3.12, la misma versión que las imágenes Docker, y instalan las dependencias desde `requirements-dev.txt`, que agrupa las de los tres servicios y las herramientas de desarrollo.
 
@@ -134,12 +135,14 @@ En un pull request la imagen se construye pero **no se publica**. Así se detect
 
 ### Imágenes publicadas
 
-Las imágenes se publican en GitHub Container Registry, una por servicio:
+Las imágenes se publican en GitHub Container Registry, una por servicio y una para el gateway y la interfaz web:
 
 ```
 ghcr.io/pablomatgom/verifactu-trace/document-service
 ghcr.io/pablomatgom/verifactu-trace/traceability-service
 ghcr.io/pablomatgom/verifactu-trace/submission-service
+ghcr.io/pablomatgom/verifactu-trace/api-gateway
+ghcr.io/pablomatgom/verifactu-trace/web-ui
 ```
 
 | Etiqueta | Cuándo se crea | Para qué sirve |

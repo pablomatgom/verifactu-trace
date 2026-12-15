@@ -11,7 +11,7 @@ El *gateway* es un contenedor de [nginx](https://nginx.org) que recibe todas las
 | Los servicios, con su `/docs`, quedan expuestos | Solo se alcanza lo que el gateway enruta |
 | Cada servicio que se añada obliga a cambiar el grupo de seguridad | Solo se añade una ruta al `nginx.conf` |
 
-Es también el sitio natural para servir la interfaz web de consulta (#76) y para las medidas que afectan a todo el tráfico: límites de tamaño, cabeceras y, más adelante, HTTPS.
+También publica la interfaz web de consulta (ver [`web-ui.md`](web-ui.md)) y es el sitio de las medidas que afectan a todo el tráfico: límites de tamaño, cabeceras y, más adelante, HTTPS.
 
 ## Rutas
 
@@ -22,6 +22,8 @@ Es también el sitio natural para servir la interfaz web de consulta (#76) y par
 | `/api/v1/submissions` | `submission-service` |
 | `/health` | Lo responde el propio gateway, sin consultar a ningún servicio |
 | `/health/document-service`, `/health/traceability-service`, `/health/submission-service` | `GET /health` del servicio indicado |
+| `/ui/` | `web-ui`, la página de consulta. Su prefijo se quita: `/ui/app.js` llega como `/app.js` |
+| `/` | Redirige (`302`) a `/ui/` |
 | Cualquier otra | `404` con el cuerpo `{"detail":"Not Found"}` |
 
 La ruta llega al servicio tal cual, sin reescribirla: `/api/v1/orders` es la misma ruta dentro y fuera. El `/docs` y el `/openapi.json` de cada servicio no se enrutan, así que no son accesibles desde fuera.
@@ -50,7 +52,7 @@ La ruta llega al servicio tal cual, sin reescribirla: `/api/v1/orders` es la mis
 
 ## Orden de arranque
 
-nginx resuelve el nombre de cada servicio al arrancar y no arranca si alguno no existe. Por eso `api-gateway` declara `depends_on` con `condition: service_healthy` de los tres servicios.
+nginx resuelve el nombre de cada servicio al arrancar y no arranca si alguno no existe. Por eso `api-gateway` declara `depends_on` con `condition: service_healthy` de los tres servicios y de `web-ui`.
 
 ## Cómo se comprueba
 

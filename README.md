@@ -78,7 +78,7 @@ Incluye el registro de pedidos, albaranes y facturas con validación de sus refe
 Quedan **fuera** del MVP:
 
 - La firma electrónica real y la integración con los servicios reales de la AEAT.
-- La **interfaz web**. No forma parte del MVP, pero se contempla como una posible ampliación futura con un cliente sencillo sobre la API existente para consultar la cadena documental y el estado de envío.
+- La **interfaz web**. No forma parte del MVP, pero se ha añadido como ampliación: una aplicación web sobre la API existente para consultar y crear documentos, verificar su integridad y seguir los envíos (ver [`docs/web-ui.md`](docs/web-ui.md)).
 
 ## Justificación NIST SP 800-145
 
@@ -141,7 +141,8 @@ La arquitectura de referencia del NIST (SP 500-292) identifica cinco actores: co
 
 | Componente | Responsabilidad | Persistencia | Casos de uso |
 |---|---|---|---|
-| `api-gateway` | Punto de entrada único. Enruta las peticiones al servicio correspondiente. | — | Todos |
+| `api-gateway` | Punto de entrada único. Enruta las peticiones al servicio correspondiente y publica la interfaz web. | — | Todos |
+| `web-ui` | Interfaz web (HTML y JavaScript estáticos servidos por nginx): panel, documentos, creación y envíos. Solo usa la API. | — | CU-1 a CU-16 |
 | `document-service` | Gestiona pedidos, albaranes y facturas, valida sus referencias y la numeración por serie. | PostgreSQL (esquema `documents`) | CU-1 a CU-8 |
 | `traceability-service` | Registra los eventos de cada documento con su hash encadenado, verifica la integridad y reconstruye la cadena documental. | PostgreSQL (esquema `traceability`) | CU-9 a CU-12 |
 | `submission-service` | Envía las facturas a la AEAT (simulada), controla el estado y reintenta los fallos. | PostgreSQL (esquema `submissions`) | CU-13 a CU-16 |
@@ -305,6 +306,7 @@ Respuesta `201`:
 ```
 services/
 ├── api-gateway/             # nginx, puerto 8080: la única entrada al sistema
+├── web-ui/                  # página de consulta (nginx con ficheros estáticos), interna
 ├── document-service/        # puerto 8001 (interno)
 ├── traceability-service/    # puerto 8002 (interno)
 └── submission-service/      # puerto 8003 (interno)
@@ -350,6 +352,7 @@ docker compose up --build
 | `traceability-service` | http://localhost:8080/health/traceability-service |
 | `submission-service` | http://localhost:8080/health/submission-service |
 | API | http://localhost:8080/api/v1/... |
+| Interfaz web | http://localhost:8080/ui/ |
 
 ```bash
 docker compose ps           # estado y salud de cada contenedor
@@ -528,6 +531,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 - [Infraestructura con Terraform](docs/terraform.md): qué es Terraform y cómo funciona, estructura de `infra/`, estado remoto en S3 con bloqueo, región de la UE y gestión de las credenciales.
 - [AWS: conceptos y comandos](docs/aws.md): S3, IAM, regiones, redes, EBS, EC2 y Systems Manager, y los comandos de la AWS CLI usados para preparar la cuenta y acceder a la instancia.
 - [API gateway](docs/gateway.md): rutas, imagen y comprobaciones del único punto de entrada.
+- [Interfaz web](docs/web-ui.md): las vistas, cómo se construye, las decisiones y cómo probarla.
 - [Seguridad y RGPD](docs/seguridad.md): modelo de responsabilidad compartida, inventario de secretos, permisos mínimos de IAM y dónde residen los datos.
 - [Despliegue continuo](docs/cd.md): el workflow `cd.yml`, la auditoría de deriva, la estrategia de actualización y los permisos del rol de GitHub Actions.
 - [Arquitectura de despliegue](docs/despliegue.md): diagramas de lo que se despliega en AWS, de los contenedores de la instancia y del primer arranque.

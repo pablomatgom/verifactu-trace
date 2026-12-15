@@ -1,0 +1,50 @@
+:root {
+  color-scheme: light dark;
+  --space-3xs: 2px; --space-2xs: 4px; --space-xs: 8px; --space-sm: 12px; --space-md: 16px; --space-lg: 24px; --space-xl: 40px; --space-2xl: 64px; --space-3xl: 96px; --space-4xl: 144px;
+  --text-xs: 0.75rem; --text-sm: 0.875rem; --text-md: 1rem; --text-lg: 1.2rem; --text-xl: 1.44rem; --text-2xl: 1.728rem; --text-3xl: 2.074rem;
+  --text-display-s: 1.44rem; --text-display: 1.728rem; --text-section: 1.2rem; --text-title: 1rem; --text-lead: 1rem;
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1); --ease-in: cubic-bezier(0.7, 0, 0.84, 0); --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --dur-micro: 120ms; --dur-short: 220ms; --dur-long: 420ms;
+  --container: 1200px; --gutter: 32px; --gap-columns: 32px;
+  --z-base: 1; --z-raised: 10; --z-dropdown: 100; --z-sticky: 200; --z-sticky-nav: 300; --z-modal: 400; --z-toast: 500; --z-tooltip: 600;
+
+  /* Coral, warm grey paper: light. The accent is spent on what needs attention, never as a fill. */
+  --color-paper: oklch(97% 0.006 55); --color-paper-2: oklch(94.5% 0.007 55); --color-paper-3: oklch(91.5% 0.009 55);
+  --color-ink: oklch(21% 0.012 38); --color-ink-2: oklch(29% 0.013 40); --color-muted: oklch(47% 0.013 45);
+  --color-rule: oklch(87% 0.009 55); --color-rule-2: oklch(76% 0.011 55);
+  --color-accent-2: oklch(52% 0.17 29); --color-focus: oklch(54% 0.17 30);
+  --color-surface: oklch(98.8% 0.0045 80);
+  --color-primary-bg: oklch(22% 0.011 40); --color-primary-fg: oklch(96.5% 0.006 70);
+  --color-scrim: oklch(20% 0.01 40 / 0.5);
+
+  /* System faces: no font file to ship, and the CSP loads nothing from outside. */
+  --font-display: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; --font-body: var(--font-display);
+  --font-outlier: ui-monospace, "Cascadia Mono", "SF Mono", Menlo, Consolas, monospace;
+  --radius-card: 8px; --radius-input: 6px; --radius-pill: 999px; --rule-hair: 1px;
+  --tracking-display: -0.02em; --display-weight: 600;
+}
+
+/* Dark: the same paper turned over. Set by the toggle (data-theme) or, until it is used, by the system. */
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-paper: oklch(18% 0.01 40); --color-paper-2: oklch(21.5% 0.011 40); --color-paper-3: oklch(25% 0.012 42);
+  --color-ink: oklch(94% 0.006 70); --color-ink-2: oklch(86% 0.008 65); --color-muted: oklch(72% 0.012 55);
+  --color-rule: oklch(30% 0.011 45); --color-rule-2: oklch(44% 0.012 50);
+  --color-accent-2: oklch(76% 0.14 30); --color-focus: oklch(76% 0.15 30);
+  --color-surface: oklch(22% 0.011 42);
+  --color-primary-bg: oklch(93% 0.006 70); --color-primary-fg: oklch(20% 0.01 40);
+  --color-scrim: oklch(8% 0.01 40 / 0.65);
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --color-paper: oklch(18% 0.01 40); --color-paper-2: oklch(21.5% 0.011 40); --color-paper-3: oklch(25% 0.012 42);
+    --color-ink: oklch(94% 0.006 70); --color-ink-2: oklch(86% 0.008 65); --color-muted: oklch(72% 0.012 55);
+    --color-rule: oklch(30% 0.011 45); --color-rule-2: oklch(44% 0.012 50);
+    --color-accent-2: oklch(76% 0.14 30); --color-focus: oklch(76% 0.15 30);
+    --color-surface: oklch(22% 0.011 42);
+    --color-primary-bg: oklch(93% 0.006 70); --color-primary-fg: oklch(20% 0.01 40);
+    --color-scrim: oklch(8% 0.01 40 / 0.65);
+  }
+}

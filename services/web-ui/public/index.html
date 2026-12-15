@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="es">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="color-scheme" content="light dark" />
+    <title>verifactu-trace</title>
+    <meta name="description" content="Gestión y trazabilidad de pedidos, albaranes y facturas, y su envío a la AEAT." />
+    <link rel="icon" href="data:," />
+    <link rel="stylesheet" href="styles.css" />
+    <script type="module" src="app.js"></script>
+  </head>
+  <body>
+    <a class="skip" href="#view">Saltar al contenido</a>
+
+    <header class="bar">
+      <div class="bar-inner">
+        <a class="brand" href="#/" aria-label="verifactu-trace, ir al panel">verifactu<span>-trace</span></a>
+
+        <button class="bar-btn menu" id="menu" type="button" aria-label="Abrir el menú" aria-controls="sidebar">Menú</button>
+
+        <nav class="topnav" id="sidebar" aria-label="Principal">
+          <ul class="nav" id="nav"></ul>
+        </nav>
+
+        <form class="bar-search" id="search" role="search">
+          <label class="visually-hidden" for="query">Buscar un documento por número o identificador</label>
+          <input id="query" type="text" autocomplete="off" enterkeyhint="search" placeholder="Buscar F-2026-000001 o un identificador" />
+        </form>
+
+        <button class="bar-btn" id="theme" type="button" aria-label="Cambiar de tema"></button>
+      </div>
+    </header>
+
+    <main id="view" tabindex="-1"></main>
+
+    <footer class="foot">
+      <p>Los envíos a la AEAT son simulados.</p>
+    </footer>
+
+    <div id="toasts" aria-live="polite"></div>
+    <noscript><p class="noscript">Esta página necesita JavaScript.</p></noscript>
+  </body>
+</html>

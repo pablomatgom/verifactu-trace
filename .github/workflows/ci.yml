@@ -119,6 +119,24 @@ jobs:
         working-directory: .
         run: make test SERVICE=${{ matrix.service }}
 
+  # The logic of the page (no DOM, no network) is tested with the test runner of Node, which the
+  # runner already has: the page itself has no dependencies to install.
+  web-ui:
+    name: Test (web-ui)
+    runs-on: ubuntu-24.04
+    defaults:
+      run:
+        working-directory: services/web-ui
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Run tests
+        run: node --test
+
+      - name: Check that the scripts are valid
+        run: |
+          for file in public/*.js public/views/*.js; do node --check "$file"; done
+
   integration:
     name: Integration Validation (Docker Compose)
     runs-on: ubuntu-24.04
@@ -158,6 +176,12 @@ jobs:
           check 404 "/api/v1/traceability/documents/$missing/events"
           check 404 "/api/v1/unknown"
           check 404 "/docs"
+          # The web interface: the root sends to it, and a file that does not exist is a 404.
+          check 302 "/"
+          check 200 "/ui/"
+          check 200 "/ui/app.js"
+          check 200 "/ui/styles.css"
+          check 404 "/ui/missing.js"
 
       # The services have no published port: only the gateway answers from outside.
       - name: Check that the services are not reachable from outside
