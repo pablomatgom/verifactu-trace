@@ -5,23 +5,24 @@ reads the connection URL from alembic.ini; this one reads it from the environmen
 (through app.config), so the application and the migrations always use the same database.
 """
 
-from logging.config import fileConfig
+import sys
 
 from alembic import context
 from sqlalchemy import create_engine, pool, text
 from sqlalchemy.schema import CreateSchema
 
 import app.models  # noqa: F401  (registers the tables on the metadata)
+from app.api.health import SERVICE_NAME
 from app.config import database_schema, database_url
 from app.db import Base
+from app.logging_config import configure_logging
 
 # The Alembic Config object: gives access to the values of alembic.ini.
 config = context.config
 
-# Set up Python logging from the [loggers] sections of alembic.ini.
-# disable_existing_loggers=False keeps the loggers that the application already created.
-if config.config_file_name is not None:
-    fileConfig(config.config_file_name, disable_existing_loggers=False)
+# The logs of the migrations are JSON, like those of the service. They go to stderr, so
+# that `alembic upgrade head --sql` can still be redirected to a file with only SQL in it.
+configure_logging(SERVICE_NAME, stream=sys.stderr)
 
 # Each service owns one PostgreSQL schema ("traceability" here). Its tables and its
 # alembic_version table live inside it, so services never share a migration history.

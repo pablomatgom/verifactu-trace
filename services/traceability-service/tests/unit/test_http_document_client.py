@@ -10,6 +10,7 @@ import pytest
 
 from app.documents_client import HttpDocumentClient
 from app.exceptions import DocumentServiceUnavailable
+from app.logging_config import REQUEST_ID_HEADER, request_id_var
 
 DOCUMENT_ID = uuid.UUID("5d2e8a6c-1f40-4b9a-9c77-3e0a6b4d1f52")
 PARENT_ID = uuid.UUID("9a7b2d1e-3c55-4e0f-8b21-7d6c5a4b3e10")
@@ -32,11 +33,13 @@ class FakeDocumentService:
         self.status = 200
         self.body: bytes = json.dumps(DOCUMENT).encode()
         self.paths: list[str] = []
+        self.request_ids: list[str | None] = []
         service = self
 
         class Handler(BaseHTTPRequestHandler):
             def do_GET(self):
                 service.paths.append(self.path)
+                service.request_ids.append(self.headers.get(REQUEST_ID_HEADER))
                 self.send_response(service.status)
                 self.send_header("Content-Type", "application/json")
                 self.send_header("Content-Length", str(len(service.body)))
@@ -88,6 +91,26 @@ def test_it_asks_for_the_document_by_its_id(
     http_client.get(DOCUMENT_ID)
 
     assert service.paths == [f"/api/v1/documents/{DOCUMENT_ID}"]
+
+
+def test_it_passes_on_the_identifier_of_the_request_in_progress(
+    http_client: HttpDocumentClient, service: FakeDocumentService
+):
+    token = request_id_var.set("req-42")
+    try:
+        http_client.get(DOCUMENT_ID)
+    finally:
+        request_id_var.reset(token)
+
+    assert service.request_ids == ["req-42"]
+
+
+def test_it_sends_no_identifier_when_there_is_no_request(
+    http_client: HttpDocumentClient, service: FakeDocumentService
+):
+    http_client.get(DOCUMENT_ID)
+
+    assert service.request_ids == [None]
 
 
 def test_the_base_url_may_end_with_a_slash(service: FakeDocumentService):
