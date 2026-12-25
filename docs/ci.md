@@ -63,7 +63,7 @@ Las pruebas unitarias comprueban cada servicio por separado. El trabajo `integra
    Comprueba además que cada familia de rutas llega al servicio que la tiene (una lista responde `200`, un identificador inexistente `404` y una ruta desconocida `404`), y que los puertos `8001`, `8002` y `8003` no responden desde el equipo.
 4. Consulta PostgreSQL y comprueba que existen los tres esquemas (`documents`, `traceability` y `submissions`), lo que verifica que el script de inicialización se ejecutó.
 5. Comprueba que los tres servicios aplicaron sus migraciones al arrancar (consulta su tabla `alembic_version`).
-6. Comprueba que todas las líneas de log de los tres servicios son JSON válido, incluidas las de las migraciones y las de uvicorn.
+6. Comprueba el identificador de petición (el del cliente si es válido, uno nuevo si no, una sola cabecera en la respuesta y el mismo valor en el log del servicio), que la query string de una petición no llega a ningún log, y que todas las líneas de log de los cinco contenedores son JSON válido.
 7. Detiene Redis y comprueba que cada servicio responde `503` con `"detail":"redis"` a través del gateway, y que vuelve a responder `200` al arrancarlo de nuevo. Va el último porque detiene un contenedor que necesitan los pasos anteriores.
 8. Si algo falla, muestra los logs de todos los contenedores.
 9. Siempre, al terminar, apaga el sistema y elimina los volúmenes (`docker compose down -v`).
@@ -187,7 +187,7 @@ GHCR crea cada paquete como **privado** la primera vez que se publica. Si las im
 
 El *Quality Gate* exige como máximo un 3 % de código nuevo duplicado. Los tres servicios son imágenes independientes y no comparten ningún paquete, así que cada uno tiene su propia copia del mismo módulo pequeño (`health`, errores, configuración y base de datos), y sus tests se repiten porque cada uno se ejecuta desde su carpeta. Compartir ese código obligaría a publicar una biblioteca común, y el proyecto prefiere servicios independientes que no comparten librerías (ver [`arquitectura.md`](arquitectura.md)).
 
-Por eso el proyecto de SonarCloud deja fuera de la medida de duplicación (*Administration → General Settings → Analysis Scope → Duplications Exclusions*, `sonar.cpd.exclusions`) los tests y los módulos repetidos de cada servicio: `services/*/tests/**`, `services/*/app/api/health.py` y `services/*/app/db.py`. El resto del código sí se mide. La configuración está en SonarCloud y no en el repositorio, porque el análisis es automático y no lo lanza ningún workflow.
+Por eso el proyecto de SonarCloud deja fuera de la medida de duplicación (*Administration → General Settings → Analysis Scope → Duplications Exclusions*, `sonar.cpd.exclusions`) los tests y los módulos repetidos de cada servicio: `services/*/tests/**`, `services/*/app/api/health.py`, `services/*/app/db.py` y `services/*/app/logging_config.py`. El resto del código sí se mide. La configuración está en SonarCloud y no en el repositorio, porque el análisis es automático y no lo lanza ningún workflow.
 
 ## Limitaciones conocidas
 

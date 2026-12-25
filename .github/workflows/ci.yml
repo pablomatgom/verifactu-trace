@@ -220,11 +220,32 @@ jobs:
           echo "submission-service migration: $version"
           test -n "$version"
 
-      # Every line the services write, including those of the migrations and of uvicorn, is a JSON
-      # object. By now they have started, run their migrations and answered several requests.
-      - name: Check that the logs of the services are JSON
+      # The gateway gives each request one identifier: the client's if it is valid, a new one if not.
+      # It returns it once and the service writes it in its logs.
+      - name: Check the request identifier
         run: |
-          for service in document-service traceability-service submission-service; do
+          headers=$(curl --silent --output /dev/null --dump-header -             --header 'X-Request-Id: ci-check-1' http://127.0.0.1:8080/health/document-service)
+          test "$(echo "$headers" | grep --ignore-case --count '^x-request-id: ci-check-1')" = "1"
+          test "$(echo "$headers" | grep --ignore-case --count '^x-request-id:')" = "1"
+          docker compose logs --no-color --no-log-prefix document-service | grep --quiet '"request_id": "ci-check-1"'
+          headers=$(curl --silent --output /dev/null --dump-header -             --header 'X-Request-Id: not valid, with spaces' http://127.0.0.1:8080/health/document-service)
+          echo "$headers" | grep --ignore-case '^x-request-id:'
+          ! echo "$headers" | grep --ignore-case --quiet 'x-request-id:.*spaces'
+
+      # The query string can hold the name or the tax id of a customer: it must not reach any log.
+      - name: Check that the logs do not hold personal data
+        run: |
+          curl --silent --output /dev/null "http://127.0.0.1:8080/api/v1/documents?customer=CiSecretName&tax_id=B00000000"
+          if docker compose logs --no-color | grep --quiet --extended-regexp 'CiSecretName|B00000000'; then
+            echo "The query string reached a log"
+            exit 1
+          fi
+
+      # Every line the containers write is a JSON object: the services (including their migrations
+      # and uvicorn) and the two nginx. By now they have started and answered several requests.
+      - name: Check that the logs of the containers are JSON
+        run: |
+          for service in document-service traceability-service submission-service api-gateway web-ui; do
             docker compose logs --no-color --no-log-prefix "$service" | python3 -c '
           import json, sys
           lines = [line for line in sys.stdin.read().splitlines() if line.strip()]

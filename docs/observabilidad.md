@@ -1,6 +1,6 @@
 # Observabilidad
 
-Cómo se comprueba el estado de los servicios y qué rastro dejan. Esta página crece con el Hito 5: la comprobación de salud y los logs estructurados de los servicios. Los de nginx se añaden con su issue.
+Cómo se comprueba el estado de los servicios y qué rastro dejan. Esta página crece con el Hito 5: la comprobación de salud y los logs estructurados de los servicios. Los de nginx están en la última sección.
 
 ## Comprobación de salud
 
@@ -89,4 +89,17 @@ El gateway oculta el `X-Request-Id` que devuelve el servicio (`proxy_hide_header
 ### Limitaciones
 
 - Los consumidores del *stream* (`traceability-service` y `submission-service`) escriben sus líneas sin `request_id`: la lectura de Redis no nace de una petición. El evento no lleva el identificador de quien lo originó.
-- El identificador del gateway se pasa tal cual al servicio. Si el cliente envía uno que el servicio no acepta (más de 64 caracteres o con caracteres no permitidos), el servicio usa otro y el de la respuesta, que es el del gateway, no coincide con el de los logs.
+
+## Logs del gateway y de la interfaz web
+
+`api-gateway` y `web-ui` son nginx y escriben una línea JSON por petición en `stdout`, con los mismos campos que los servicios: `timestamp`, `level`, `service`, `logger` (`nginx`), `message` (`request`), `request_id`, `method`, `path` y `status`. Cambian dos: la duración va en segundos (`duration_s`, porque nginx no puede multiplicar) y se añaden `bytes` y `upstream` (el servicio al que se reenvía, vacío si responde el propio nginx). `level` sale del estado: `INFO` en un 2xx o 3xx, `WARNING` en un 4xx y `ERROR` en un 5xx.
+
+```json
+{"timestamp":"2026-12-25T22:35:02+00:00","level":"INFO","service":"api-gateway","logger":"nginx","message":"request","request_id":"gw-test-1","method":"GET","path":"/api/v1/documents","status":200,"duration_s":0.027,"bytes":41,"upstream":"document_service"}
+```
+
+- **Mismo identificador en todas las capas.** El gateway lo genera o respeta el del cliente si es válido y lo pasa a los servicios y a `web-ui`. Una petición a `/api/v1/documents` deja una línea en el gateway y otra en `document-service` con el mismo `request_id`.
+- **Sin datos personales.** El formato por defecto de nginx registraba la IP del cliente y la URL con su query string (donde puede ir el nombre o el NIF de un cliente). El formato propio no escribe ni la IP ni las cabeceras, y `path` es la ruta sin la query string.
+- **Qué no es JSON.** nginx escribe sus propios mensajes (arranque, parada, errores) en un formato de texto fijo que no se puede cambiar. Se deja `error_log` en `warn` y se silencian las líneas del *entrypoint* de la imagen (`NGINX_ENTRYPOINT_QUIET_LOGS`), de modo que un contenedor sano no escribe nada que no sea JSON. Un aviso o un error de nginx, si ocurre, sí sale en texto.
+- **Un `nginx.conf` principal propio** en cada imagen sustituye al de la imagen oficial, porque `log_format` y el `error_log` de arranque solo se pueden fijar ahí.
+
