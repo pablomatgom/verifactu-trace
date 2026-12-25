@@ -1,6 +1,6 @@
 # Observabilidad
 
-Cómo se comprueba el estado de los servicios y qué rastro dejan. Esta página crece con el Hito 5: aquí está la comprobación de salud, y los logs estructurados se añaden con sus issues.
+Cómo se comprueba el estado de los servicios y qué rastro dejan. Esta página crece con el Hito 5: la comprobación de salud y los logs estructurados de los servicios. Los de nginx se añaden con su issue.
 
 ## Comprobación de salud
 
@@ -45,3 +45,48 @@ docker compose stop redis
 curl -i http://localhost:8080/health/document-service     # 503, "detail":"redis"
 docker compose start redis
 ```
+
+## Logs estructurados
+
+Cada línea que escriben `document-service`, `traceability-service` y `submission-service` por `stdout` es un objeto JSON. Eso incluye los logs de la aplicación, los de uvicorn y los de las migraciones de Alembic (estos van por `stderr`, para que `alembic upgrade head --sql` pueda redirigirse a un fichero con solo el SQL). `docker logs` y la consola del proveedor los muestran tal cual.
+
+```json
+{"timestamp": "2026-12-25T22:23:00.707+00:00", "level": "INFO", "service": "document-service", "logger": "app.logging_config", "message": "request", "request_id": "chain-9", "method": "GET", "path": "/api/v1/documents/2473b4fc-58b5-4b30-a31f-436fcce5f381", "status": 200, "duration_ms": 9.3}
+```
+
+| Campo | Contenido |
+|---|---|
+| `timestamp` | ISO 8601 en UTC, con milisegundos |
+| `level` | `DEBUG`, `INFO`, `WARNING`, `ERROR` o `CRITICAL` |
+| `service` | El servicio que escribe la línea |
+| `logger` | El módulo que la emite |
+| `message` | El texto |
+| `request_id` | El identificador de la petición, solo si la línea se escribe mientras se atiende una |
+| `method`, `path`, `status`, `duration_ms` | Solo en la línea `request`, una por petición |
+| `exception` | El *traceback*, en una sola cadena (los saltos de línea van escapados), si hay una excepción |
+
+### Identificador de petición
+
+El gateway genera un `X-Request-Id` por petición (o respeta el del cliente) y se lo pasa al servicio. Cada servicio lo acepta si tiene entre 1 y 64 caracteres de `A-Z a-z 0-9 . _ -`; si no, genera uno. Lo devuelve en la misma cabecera y lo añade a todas las líneas de log de esa petición, también las que escribe el código de los endpoints. Cuando `traceability-service` pide un documento a `document-service`, le pasa el mismo identificador, así que una petición se puede seguir por los dos servicios con un solo valor:
+
+```bash
+docker compose logs --no-log-prefix | grep '"request_id": "chain-9"'
+```
+
+El gateway oculta el `X-Request-Id` que devuelve el servicio (`proxy_hide_header`) para que la respuesta lleve solo una cabecera.
+
+### Decisiones
+
+| Decisión | Elección | Motivo |
+|---|---|---|
+| Biblioteca | La estándar (`logging` y un `Formatter` propio de unas 25 líneas) | Sin dependencias nuevas que mantener ni imágenes más grandes |
+| Configuración | `app/logging_config.py` en cada servicio, llamada al importar `app.main` y desde `migrations/env.py` | Cada servicio es independiente y no comparte código (ver [`arquitectura.md`](arquitectura.md)) |
+| Registro de accesos de uvicorn | Desactivado | La línea `request` lo sustituye y añade el identificador y la duración |
+| Errores sin controlar | El middleware los registra una vez, con el *traceback* y el identificador, y responde `500` con el cuerpo común de errores (`INTERNAL_ERROR`) | Si se dejaran pasar, uvicorn los registraría sin el identificador |
+| Nivel | Variable `LOG_LEVEL` (por defecto `INFO`) | Subirlo o bajarlo sin cambiar la imagen |
+| Qué no se registra | Query string, cabeceras y cuerpo de la petición | Pueden contener el nombre o el NIF de un cliente (RGPD). Solo se escribe la ruta |
+
+### Limitaciones
+
+- Los consumidores del *stream* (`traceability-service` y `submission-service`) escriben sus líneas sin `request_id`: la lectura de Redis no nace de una petición. El evento no lleva el identificador de quien lo originó.
+- El identificador del gateway se pasa tal cual al servicio. Si el cliente envía uno que el servicio no acepta (más de 64 caracteres o con caracteres no permitidos), el servicio usa otro y el de la respuesta, que es el del gateway, no coincide con el de los logs.

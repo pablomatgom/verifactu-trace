@@ -11,6 +11,7 @@ from app.api.health import SERVICE_NAME
 from app.config import max_attempts, retry_base_seconds
 from app.consumer import InvoiceIssuedConsumer, create_redis
 from app.db import get_engine
+from app.logging_config import RequestLogMiddleware, configure_logging
 from app.sender import SubmissionSender
 from app.services.retry import RetryPolicy
 
@@ -37,8 +38,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     consumer.stop()
 
 
+configure_logging(SERVICE_NAME)
+
 app = FastAPI(title=SERVICE_NAME, version="0.1.0", lifespan=lifespan)
 
+app.add_middleware(RequestLogMiddleware)
 register_error_handlers(app)
 
 app.include_router(health.router)

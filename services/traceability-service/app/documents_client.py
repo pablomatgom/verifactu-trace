@@ -11,10 +11,11 @@ from dataclasses import dataclass
 from datetime import date
 from typing import Protocol
 from urllib.error import HTTPError
-from urllib.request import urlopen
+from urllib.request import Request, urlopen
 
 from app.config import document_service_url
 from app.exceptions import DocumentServiceUnavailable
+from app.logging_config import REQUEST_ID_HEADER, request_id_var
 
 # How long to wait for document-service. A request that waits longer is answered with a 503
 # instead of keeping a worker busy.
@@ -54,7 +55,7 @@ class HttpDocumentClient:
     def get(self, document_id: uuid.UUID) -> DocumentRef | None:
         url = f"{self._base_url}/api/v1/documents/{document_id}"
         try:
-            with urlopen(url, timeout=self._timeout) as response:
+            with urlopen(self._request(url), timeout=self._timeout) as response:
                 body = json.load(response)
         except HTTPError as error:
             # The error holds the body of the response open: close it so it does not leak.
@@ -71,6 +72,12 @@ class HttpDocumentClient:
         except ValueError:
             raise DocumentServiceUnavailable("document-service sent an unreadable body") from None
         return self._to_ref(body)
+
+    @staticmethod
+    def _request(url: str) -> Request:
+        """The request, with the identifier of the one being handled so both can be linked."""
+        request_id = request_id_var.get()
+        return Request(url, headers={REQUEST_ID_HEADER: request_id} if request_id else {})
 
     @staticmethod
     def _to_ref(body: dict) -> DocumentRef:

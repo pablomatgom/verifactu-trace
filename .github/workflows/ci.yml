@@ -220,6 +220,27 @@ jobs:
           echo "submission-service migration: $version"
           test -n "$version"
 
+      # Every line the services write, including those of the migrations and of uvicorn, is a JSON
+      # object. By now they have started, run their migrations and answered several requests.
+      - name: Check that the logs of the services are JSON
+        run: |
+          for service in document-service traceability-service submission-service; do
+            docker compose logs --no-color --no-log-prefix "$service" | python3 -c '
+          import json, sys
+          lines = [line for line in sys.stdin.read().splitlines() if line.strip()]
+          bad = []
+          for line in lines:
+              try:
+                  json.loads(line)
+              except ValueError:
+                  bad.append(line)
+          print(f"{sys.argv[1]}: {len(lines)} lines, {len(bad)} that are not JSON")
+          for line in bad[:5]:
+              print("  " + line)
+          sys.exit(1 if bad or not lines else 0)
+          ' "$service"
+          done
+
       # A service that cannot reach Redis must say so, and recover when Redis is back. It goes last
       # because it stops a container the checks above need.
       - name: Check that the health reports a dependency that is down

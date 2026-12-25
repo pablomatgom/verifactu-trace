@@ -9,6 +9,7 @@ from app.api.errors import register_error_handlers
 from app.api.health import SERVICE_NAME
 from app.consumer import InvoiceIssuedConsumer, create_redis
 from app.db import get_engine
+from app.logging_config import RequestLogMiddleware, configure_logging
 
 
 @asynccontextmanager
@@ -24,8 +25,11 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
     consumer.stop()
 
 
+configure_logging(SERVICE_NAME)
+
 app = FastAPI(title=SERVICE_NAME, version="0.1.0", lifespan=lifespan)
 
+app.add_middleware(RequestLogMiddleware)
 register_error_handlers(app)
 
 app.include_router(health.router)
