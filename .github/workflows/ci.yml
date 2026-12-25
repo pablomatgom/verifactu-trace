@@ -220,6 +220,11 @@ jobs:
           echo "submission-service migration: $version"
           test -n "$version"
 
+      # The load test script is code too: a 30 s run with one user shows it still works with the API
+      # as it is, and its thresholds (p95, p99, errors) must hold even on this small machine.
+      - name: Run the load test (smoke profile)
+        run: K6_NETWORK=host sh loadtest/run.sh smoke http://127.0.0.1:8080
+
       # The gateway gives each request one identifier: the client's if it is valid, a new one if not.
       # It returns it once and the service writes it in its logs.
       - name: Check the request identifier

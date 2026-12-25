@@ -63,10 +63,11 @@ Las pruebas unitarias comprueban cada servicio por separado. El trabajo `integra
    Comprueba además que cada familia de rutas llega al servicio que la tiene (una lista responde `200`, un identificador inexistente `404` y una ruta desconocida `404`), y que los puertos `8001`, `8002` y `8003` no responden desde el equipo.
 4. Consulta PostgreSQL y comprueba que existen los tres esquemas (`documents`, `traceability` y `submissions`), lo que verifica que el script de inicialización se ejecutó.
 5. Comprueba que los tres servicios aplicaron sus migraciones al arrancar (consulta su tabla `alembic_version`).
-6. Comprueba el identificador de petición (el del cliente si es válido, uno nuevo si no, una sola cabecera en la respuesta y el mismo valor en el log del servicio), que la query string de una petición no llega a ningún log, y que todas las líneas de log de los cinco contenedores son JSON válido.
-7. Detiene Redis y comprueba que cada servicio responde `503` con `"detail":"redis"` a través del gateway, y que vuelve a responder `200` al arrancarlo de nuevo. Va el último porque detiene un contenedor que necesitan los pasos anteriores.
-8. Si algo falla, muestra los logs de todos los contenedores.
-9. Siempre, al terminar, apaga el sistema y elimina los volúmenes (`docker compose down -v`).
+6. Ejecuta el perfil `smoke` de las pruebas de carga (30 s con un usuario), que comprueba que el script de [`carga.md`](carga.md) sigue funcionando con la API tal como está, con sus umbrales de p95, p99 y errores.
+7. Comprueba el identificador de petición (el del cliente si es válido, uno nuevo si no, una sola cabecera en la respuesta y el mismo valor en el log del servicio), que la query string de una petición no llega a ningún log, y que todas las líneas de log de los cinco contenedores son JSON válido.
+8. Detiene Redis y comprueba que cada servicio responde `503` con `"detail":"redis"` a través del gateway, y que vuelve a responder `200` al arrancarlo de nuevo. Va el último porque detiene un contenedor que necesitan los pasos anteriores.
+9. Si algo falla, muestra los logs de todos los contenedores.
+10. Siempre, al terminar, apaga el sistema y elimina los volúmenes (`docker compose down -v`).
 
 Con ello se valida además el propio `compose.yaml`: las redes, el orden de arranque y las comprobaciones de salud. Las pruebas de la API contra PostgreSQL y Redis las hace el trabajo `test`; este comprueba solo que las piezas arrancan y se conectan entre sí.
 

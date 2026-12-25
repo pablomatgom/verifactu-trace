@@ -17,7 +17,7 @@ endif
 PYTEST_ARGS ?=
 
 .DEFAULT_GOAL := help
-.PHONY: help test lint format up down clean
+.PHONY: help test lint format up down clean loadtest
 
 help: ## List the targets
 	@grep -hE '^[a-z]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-8s %s\n", $$1, $$2}'
@@ -53,6 +53,11 @@ up: .env ## Build and start the system, waiting until every container is healthy
 
 down: ## Stop the system, keeping its data
 	docker compose down
+
+# Needs the system up (`make up`) or a URL: `make loadtest PROFILE=peak BASE_URL=http://<ip>`.
+PROFILE ?= smoke
+loadtest: ## Run the load test with k6 (PROFILE=smoke|normal|peak|overload, BASE_URL=<gateway>)
+	sh loadtest/run.sh $(PROFILE) $(BASE_URL)
 
 clean: ## Stop the system and delete its data (the volumes)
 	docker compose down -v
