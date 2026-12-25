@@ -34,7 +34,8 @@ La ruta llega al servicio tal cual, sin reescribirla: `/api/v1/orders` es la mis
 
 | Qué | Cómo | Motivo |
 |---|---|---|
-| Identificador de petición | Si el cliente no envía `X-Request-Id`, lo genera. Lo pasa al servicio y lo devuelve en la respuesta | Permite seguir una petición por los registros de los servicios (Hito 5) |
+| Identificador de petición | Respeta el `X-Request-Id` del cliente si es válido (1 a 64 caracteres de `A-Za-z0-9._-`) y, si no, genera uno. Lo pasa al servicio y lo devuelve en la respuesta | Permite seguir una petición por los registros del gateway y de los servicios. Validarlo evita que el cliente llene los logs de texto largo, y que el identificador de la respuesta sea otro que el de los logs |
+| Logs | Una línea JSON por petición en `stdout`, sin IP ni query string | Ver [`observabilidad.md`](observabilidad.md) |
 | Cabeceras de origen | `X-Forwarded-For`, `X-Forwarded-Proto` y `X-Real-IP` | Los servicios ven la dirección del cliente y no la del gateway |
 | Tamaño del cuerpo | `client_max_body_size 1m` | Un documento ocupa pocos kilobytes; más es un abuso |
 | Versión | `server_tokens off` | No revela la versión de nginx |
@@ -46,7 +47,7 @@ La ruta llega al servicio tal cual, sin reescribirla: `/api/v1/orders` es la mis
 |---|---|---|
 | Imagen base | `nginxinc/nginx-unprivileged:1.30-alpine` | Se ejecuta como el usuario `nginx` (UID 101) y escucha en el puerto 8080, así que no necesita ser root. La rama 1.30 es una versión estable |
 | Puerto | 8080 dentro del contenedor | Un proceso sin privilegios no puede usar puertos por debajo de 1024. En la nube se publica como `80:8080`, y en local como `127.0.0.1:8080:8080` |
-| Configuración | Un `default.conf` que sustituye al de la imagen | Es lo único que cambia respecto a la imagen oficial |
+| Configuración | Un `default.conf` (rutas) y un `nginx.conf` principal (logs en JSON) que sustituyen a los de la imagen | Son lo único que cambia respecto a la imagen oficial. El principal es el de la imagen con el formato de log propio y `error_log` en `warn` |
 | `HEALTHCHECK` | `wget --spider` a `/health` | Es lo que usa Compose para saber que está listo |
 | Publicación | GHCR, con el mismo workflow `docker.yml` que los servicios | La instancia descarga `api-gateway:<tag>` igual que las demás imágenes |
 

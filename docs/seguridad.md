@@ -68,6 +68,7 @@ Toda la infraestructura está en **`eu-north-1` (Estocolmo, Suecia)**, un Estado
 | Estado de Terraform | Bucket de S3 cifrado | `eu-north-1` |
 | Imágenes de los contenedores | GitHub Container Registry | No contienen datos personales |
 | Código y logs del CI | GitHub | No contienen datos personales: el CI usa datos de prueba |
+| Logs de los contenedores | Instancia (`docker logs`) | No incluyen la IP del cliente, la query string, las cabeceras ni el cuerpo de las peticiones, y el CI lo comprueba (ver [`observabilidad.md`](observabilidad.md)) |
 
 Ningún dato personal sale de la región. IAM es un servicio global de AWS, pero solo guarda identidades y permisos, nunca datos de facturas.
 
