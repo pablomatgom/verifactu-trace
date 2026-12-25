@@ -192,7 +192,7 @@ Esta sección resume el contrato de la API que expone `verifactu-trace` a travé
   ```
 
 - **Códigos de estado**: `200` consulta, `201` creación, `202` operación aceptada de forma asíncrona, `404` recurso inexistente, `409` conflicto con el estado actual, `422` datos o referencias inválidas.
-- **Comprobación de salud**: cada servicio expone `GET /health`, que utilizará la orquestación en hitos posteriores.
+- **Comprobación de salud**: cada servicio expone `GET /health`, que comprueba PostgreSQL y Redis y responde `503` indicando cuál falla (ver [`docs/observabilidad.md`](docs/observabilidad.md)).
 - **Errores**: un cuerpo común con el código HTTP correspondiente.
 
   ```json
@@ -533,6 +533,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 - [AWS: conceptos y comandos](docs/aws.md): S3, IAM, regiones, redes, EBS, EC2 y Systems Manager, y los comandos de la AWS CLI usados para preparar la cuenta y acceder a la instancia.
 - [API gateway](docs/gateway.md): rutas, imagen y comprobaciones del único punto de entrada.
 - [Interfaz web](docs/web-ui.md): las vistas, cómo se construye, las decisiones y cómo probarla.
+- [Observabilidad](docs/observabilidad.md): comprobación de salud con dependencias.
 - [Seguridad y RGPD](docs/seguridad.md): modelo de responsabilidad compartida, inventario de secretos, permisos mínimos de IAM y dónde residen los datos.
 - [Despliegue continuo](docs/cd.md): el workflow `cd.yml`, la auditoría de deriva, la estrategia de actualización y los permisos del rol de GitHub Actions.
 - [Arquitectura de despliegue](docs/despliegue.md): diagramas de lo que se despliega en AWS, de los contenedores de la instancia y del primer arranque.

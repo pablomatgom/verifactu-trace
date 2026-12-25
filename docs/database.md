@@ -342,7 +342,7 @@ Los nombres de fichero deben ser únicos en todo `tests/`, porque las carpetas n
 | Esquema | Uno por servicio, con su tabla `alembic_version` | Cada servicio es dueño de su historial |
 | Creación del esquema | En `env.py` | El servicio no depende de un script externo |
 | Aislamiento de tests | Transacción con *rollback* | Más rápido que recrear las tablas en cada test |
-| Salud | `GET /health` ejecuta `SELECT 1` | Devuelve `503` si la base de datos no responde, y el `HEALTHCHECK` marca el contenedor como no sano |
+| Salud | `GET /health` ejecuta `SELECT 1` y comprueba Redis | Devuelve `503` indicando qué dependencia no responde, y el `HEALTHCHECK` marca el contenedor como no sano. Ver [`observabilidad.md`](observabilidad.md) |
 
 ## Limitaciones conocidas
 
@@ -350,4 +350,4 @@ Los nombres de fichero deben ser únicos en todo `tests/`, porque las carpetas n
 - La primera migración (`0001`) está vacía: marca el punto de partida del historial. Las tablas llegan con las historias de usuario: `0002` crea las de los documentos (CU-1) y `0003` añade `source_line_id` a las líneas (CU-2) y `0004` el índice de una factura por albarán (CU-3) y `0005` y `0006` los índices del listado (CU-5) y `0007` la columna del motivo de una rectificativa y la restricción de cantidad (CU-8).
 - Un número solo se devuelve con un *rollback*. Si se anula un documento ya guardado (CU-6), su número no se reutiliza, que es lo esperado en una numeración fiscal: el documento se conserva con el estado `CANCELLED`.
 - Las migraciones se aplican en cada arranque y no hay una marcha atrás automática. Una migración que falla a la mitad deja el contenedor reiniciándose hasta que se corrige.
-- `GET /health` falla cuando la base de datos no responde. Separar la comprobación de que el proceso está vivo de la de que está listo para atender se aborda en el hito de observabilidad.
+- `GET /health` comprueba que el servicio está listo (PostgreSQL y Redis), no solo que el proceso está vivo. No hay un endpoint de «vivo» separado: ver [`observabilidad.md`](observabilidad.md).

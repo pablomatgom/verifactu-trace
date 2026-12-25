@@ -1,12 +1,15 @@
 import logging
-from typing import Annotated
+from typing import Annotated, Any
 
 from fastapi import APIRouter, Depends, Response, status
+from redis import Redis
+from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
 from sqlalchemy.orm import Session
 
 from app.db import get_session
+from app.events import get_redis
 
 SERVICE_NAME = "document-service"
 
@@ -15,14 +18,49 @@ logger = logging.getLogger(__name__)
 router = APIRouter()
 
 
-@router.get("/health")
-def health(response: Response, session: Annotated[Session, Depends(get_session)]) -> dict[str, str]:
-    """Report whether the service is running and can reach its database (200), or not (503)."""
+def check_database(session: Session) -> bool:
+    """True if PostgreSQL answers a trivial query."""
     try:
         session.execute(text("SELECT 1"))
     except SQLAlchemyError:
-        # The response only says "database"; the log keeps the real cause for whoever debugs it.
+        # The response only names the dependency; the log keeps the real cause for whoever debugs it.
         logger.warning("Database health check failed", exc_info=True)
+        return False
+    return True
+
+
+def check_redis(client: Redis) -> bool:
+    """True if Redis answers PING."""
+    try:
+        client.ping()
+    except RedisError:
+        logger.warning("Redis health check failed", exc_info=True)
+        return False
+    return True
+
+
+@router.get("/health")
+def health(
+    response: Response,
+    session: Annotated[Session, Depends(get_session)],
+    redis: Annotated[Redis, Depends(get_redis)],
+) -> dict[str, Any]:
+    """Report whether the service is ready: 200 if it can do its work, 503 if it cannot.
+
+    On 503, `detail` names the dependency that does not answer.
+    """
+    # The dependencies are PostgreSQL and Redis. Each check has a short timeout, so one that
+    # hangs cannot keep this endpoint (or the container's HEALTHCHECK) waiting.
+    dependencies = {"database": check_database(session), "redis": check_redis(redis)}
+    failed = [name for name, healthy in dependencies.items() if not healthy]
+    body: dict[str, Any] = {
+        "status": "unavailable" if failed else "ok",
+        "service": SERVICE_NAME,
+        "dependencies": {
+            name: "ok" if healthy else "unavailable" for name, healthy in dependencies.items()
+        },
+    }
+    if failed:
         response.status_code = status.HTTP_503_SERVICE_UNAVAILABLE
-        return {"status": "unavailable", "service": SERVICE_NAME, "detail": "database"}
-    return {"status": "ok", "service": SERVICE_NAME}
+        body["detail"] = ", ".join(failed)
+    return body
