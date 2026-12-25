@@ -220,6 +220,23 @@ jobs:
           echo "submission-service migration: $version"
           test -n "$version"
 
+      # A service that cannot reach Redis must say so, and recover when Redis is back. It goes last
+      # because it stops a container the checks above need.
+      - name: Check that the health reports a dependency that is down
+        run: |
+          docker compose stop redis
+          for service in document-service traceability-service submission-service; do
+            code=$(curl --silent --output body.json --write-out '%{http_code}' --max-time 10               "http://127.0.0.1:8080/health/$service")
+            echo "$service with Redis stopped -> $code: $(cat body.json)"
+            test "$code" = "503"
+            grep --quiet '"detail":"redis"' body.json
+          done
+          docker compose start redis
+          for service in document-service traceability-service submission-service; do
+            curl --fail --silent --show-error --retry 10 --retry-connrefused --retry-all-errors --retry-delay 2               "http://127.0.0.1:8080/health/$service"
+            echo
+          done
+
       - name: Show logs on failure
         if: failure()
         run: docker compose logs --no-color

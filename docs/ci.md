@@ -63,8 +63,9 @@ Las pruebas unitarias comprueban cada servicio por separado. El trabajo `integra
    Comprueba además que cada familia de rutas llega al servicio que la tiene (una lista responde `200`, un identificador inexistente `404` y una ruta desconocida `404`), y que los puertos `8001`, `8002` y `8003` no responden desde el equipo.
 4. Consulta PostgreSQL y comprueba que existen los tres esquemas (`documents`, `traceability` y `submissions`), lo que verifica que el script de inicialización se ejecutó.
 5. Comprueba que los tres servicios aplicaron sus migraciones al arrancar (consulta su tabla `alembic_version`).
-6. Si algo falla, muestra los logs de todos los contenedores.
-7. Siempre, al terminar, apaga el sistema y elimina los volúmenes (`docker compose down -v`).
+6. Detiene Redis y comprueba que cada servicio responde `503` con `"detail":"redis"` a través del gateway, y que vuelve a responder `200` al arrancarlo de nuevo. Va el último porque detiene un contenedor que necesitan los pasos anteriores.
+7. Si algo falla, muestra los logs de todos los contenedores.
+8. Siempre, al terminar, apaga el sistema y elimina los volúmenes (`docker compose down -v`).
 
 Con ello se valida además el propio `compose.yaml`: las redes, el orden de arranque y las comprobaciones de salud. Las pruebas de la API contra PostgreSQL y Redis las hace el trabajo `test`; este comprueba solo que las piezas arrancan y se conectan entre sí.
 

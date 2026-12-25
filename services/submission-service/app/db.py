@@ -8,6 +8,9 @@ from sqlalchemy.orm import DeclarativeBase, Session
 
 from app.config import database_schema, database_url
 
+# Seconds to wait for PostgreSQL to accept a connection.
+CONNECT_TIMEOUT_SECONDS = 3
+
 
 class Base(DeclarativeBase):
     """Parent class of every model (`class Document(Base): ...`).
@@ -31,8 +34,13 @@ def get_engine() -> Engine:
     DATABASE_URL.
     """
     # pool_pre_ping checks that a pooled connection is still alive before handing it out,
-    # and replaces it if it is not (for instance, after PostgreSQL restarted).
-    return create_engine(database_url(), pool_pre_ping=True)
+    # and replaces it if it is not (for instance, after PostgreSQL restarted). connect_timeout
+    # gives up on a PostgreSQL that does not answer, so /health reports it instead of hanging.
+    return create_engine(
+        database_url(),
+        pool_pre_ping=True,
+        connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
+    )
 
 
 def get_session() -> Iterator[Session]:
