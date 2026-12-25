@@ -234,3 +234,6 @@ override.tf.json
 *_override.tf.json
 .terraformrc
 terraform.rc
+
+# Summaries of the load tests: the ones worth keeping are copied to docs/evidencias/hito5.
+loadtest/results/
