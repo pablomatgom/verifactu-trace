@@ -57,3 +57,17 @@ def aeat_simulation() -> str:
 def aeat_failure_rate() -> float:
     """With the `flaky` simulation, the probability (0 to 1) that an attempt fails."""
     return float(_number("AEAT_FAILURE_RATE", "0.5", float))
+
+
+def max_concurrent_requests() -> int:
+    """How many requests are worked on at once (MAX_CONCURRENT_REQUESTS).
+
+    The database pool holds 15 connections (app/db.py). The default leaves three of them free for
+    the health check and the background work, so a request that gets in always finds a connection.
+    """
+    return int(os.environ.get("MAX_CONCURRENT_REQUESTS", "12"))
+
+
+def queue_wait_seconds() -> float:
+    """How long a request waits for a free place before it is answered 503 (QUEUE_WAIT_SECONDS)."""
+    return float(os.environ.get("QUEUE_WAIT_SECONDS", "2"))

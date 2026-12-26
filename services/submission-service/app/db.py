@@ -11,6 +11,17 @@ from app.config import database_schema, database_url
 # Seconds to wait for PostgreSQL to accept a connection.
 CONNECT_TIMEOUT_SECONDS = 3
 
+# The pool: up to POOL_SIZE + MAX_OVERFLOW connections at once. A request that finds none
+# free waits POOL_TIMEOUT_SECONDS and fails. app/concurrency.py keeps the requests below
+# this number, so in practice nobody waits.
+POOL_SIZE = 5
+MAX_OVERFLOW = 10
+POOL_TIMEOUT_SECONDS = 5
+
+# PostgreSQL closes a connection whose transaction stays open and idle for this long. It is
+# a safety net: if a request ever leaves its connection behind, the pool gets it back.
+IDLE_IN_TRANSACTION_TIMEOUT_MS = 60_000
+
 
 class Base(DeclarativeBase):
     """Parent class of every model (`class Document(Base): ...`).
@@ -39,7 +50,13 @@ def get_engine() -> Engine:
     return create_engine(
         database_url(),
         pool_pre_ping=True,
-        connect_args={"connect_timeout": CONNECT_TIMEOUT_SECONDS},
+        pool_size=POOL_SIZE,
+        max_overflow=MAX_OVERFLOW,
+        pool_timeout=POOL_TIMEOUT_SECONDS,
+        connect_args={
+            "connect_timeout": CONNECT_TIMEOUT_SECONDS,
+            "options": f"-c idle_in_transaction_session_timeout={IDLE_IN_TRANSACTION_TIMEOUT_MS}",
+        },
     )
 
 

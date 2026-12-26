@@ -342,6 +342,7 @@ Los nombres de fichero deben ser únicos en todo `tests/`, porque las carpetas n
 | Esquema | Uno por servicio, con su tabla `alembic_version` | Cada servicio es dueño de su historial |
 | Creación del esquema | En `env.py` | El servicio no depende de un script externo |
 | Aislamiento de tests | Transacción con *rollback* | Más rápido que recrear las tablas en cada test |
+| Pool | 5 conexiones y 10 de margen, con 5 s de espera, y `idle_in_transaction_session_timeout` de 60 s | Con más peticiones que conexiones el servicio se bloqueaba. `app/concurrency.py` limita las peticiones a 12 a la vez, por debajo del pool. Ver [`carga.md`](carga.md) |
 | Salud | `GET /health` ejecuta `SELECT 1` y comprueba Redis | Devuelve `503` indicando qué dependencia no responde, y el `HEALTHCHECK` marca el contenedor como no sano. Ver [`observabilidad.md`](observabilidad.md) |
 
 ## Limitaciones conocidas

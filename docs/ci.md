@@ -188,7 +188,7 @@ GHCR crea cada paquete como **privado** la primera vez que se publica. Si las im
 
 El *Quality Gate* exige como máximo un 3 % de código nuevo duplicado. Los tres servicios son imágenes independientes y no comparten ningún paquete, así que cada uno tiene su propia copia del mismo módulo pequeño (`health`, errores, configuración y base de datos), y sus tests se repiten porque cada uno se ejecuta desde su carpeta. Compartir ese código obligaría a publicar una biblioteca común, y el proyecto prefiere servicios independientes que no comparten librerías (ver [`arquitectura.md`](arquitectura.md)).
 
-Por eso el proyecto de SonarCloud deja fuera de la medida de duplicación (*Administration → General Settings → Analysis Scope → Duplications Exclusions*, `sonar.cpd.exclusions`) los tests y los módulos repetidos de cada servicio: `services/*/tests/**`, `services/*/app/api/health.py`, `services/*/app/db.py` y `services/*/app/logging_config.py`. El resto del código sí se mide. La configuración está en SonarCloud y no en el repositorio, porque el análisis es automático y no lo lanza ningún workflow.
+Por eso el proyecto de SonarCloud deja fuera de la medida de duplicación (*Administration → General Settings → Analysis Scope → Duplications Exclusions*, `sonar.cpd.exclusions`) los tests y los módulos repetidos de cada servicio: `services/*/tests/**`, `services/*/app/api/health.py`, `services/*/app/db.py`, `services/*/app/logging_config.py` y `services/*/app/concurrency.py`. El resto del código sí se mide. La configuración está en SonarCloud y no en el repositorio, porque el análisis es automático y no lo lanza ningún workflow.
 
 ## Limitaciones conocidas
 

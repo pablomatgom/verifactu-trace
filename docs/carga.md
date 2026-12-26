@@ -85,6 +85,32 @@ Variables opcionales: `WRITE_RATIO` (por defecto `0.2`) y `THINK_TIME` (por defe
 
 El trabajo `integration` ejecuta el perfil `smoke` contra el sistema levantado con Compose. No mide rendimiento (la máquina del CI es pequeña y compartida), pero comprueba que el script sigue funcionando con la API tal como está: si un endpoint cambia y el script queda obsoleto, el CI lo detecta.
 
+## Un fallo que encontró la prueba: el servicio no se recuperaba
+
+El primer `overload` local dejó a `document-service` colgado: seguía `unhealthy` y todas las peticiones daban timeout, sin que ninguna carga lo mantuviera, hasta que se reinició el contenedor. Se reprodujo con un ataque más corto (300 usuarios leyendo durante 40 s) y se encontró la causa.
+
+**Causa.** Es la explicación que encaja con lo observado y que la corrección confirma (no se inspeccionaron los hilos del proceso). Cada petición que usa la base de datos retiene una conexión del pool (15 como máximo: 5 y 10 de margen) hasta que termina de construir su respuesta, y para terminar necesita un hilo de los 40 que tiene el servidor. Con más peticiones que conexiones, los 40 hilos se llenan de peticiones que esperan una conexión, y las peticiones que ya la tienen esperan un hilo libre. Nadie avanza hasta que las que esperan se rinden a los 30 s, y lo hacen por lotes de 40 mientras detrás hay cientos en cola. Las 15 conexiones aparecían en PostgreSQL como `idle in transaction`, siempre las mismas. No era una fuga, sino una cola que tardaba minutos u horas en vaciarse.
+
+**Corrección** (en los tres servicios, que usan el mismo patrón):
+
+| Cambio | Para qué |
+|---|---|
+| `ConcurrencyLimitMiddleware` (`app/concurrency.py`): como mucho 12 peticiones a la vez. Una que no encuentra sitio en 2 s recibe `503` con `Retry-After: 1` y el código `SERVICE_BUSY` | Nunca hay más peticiones dentro que conexiones, así que ninguna espera una conexión que retiene otra. Lo que no cabe se rechaza rápido, en lugar de esperar un timeout. `/health` queda fuera del límite |
+| `pool_timeout` de 5 s (antes 30 s) | Si aun así alguna petición se quedara sin conexión, falla antes |
+| `idle_in_transaction_session_timeout` de 60 s en PostgreSQL | Red de seguridad: si una petición dejara una conexión abierta, PostgreSQL la cierra y el pool la recupera |
+
+Los 12 salen de las 15 conexiones menos tres que se dejan libres para el *health check* y el trabajo en segundo plano (`MAX_CONCURRENT_REQUESTS`, y `QUEUE_WAIT_SECONDS` para la espera).
+
+**Efecto** (medidas locales, orientativas):
+
+| | Antes | Después |
+|---|---|---|
+| 300 usuarios leyendo 40 s | 11 peticiones/s, 89 % de fallos, servicio colgado | 247 peticiones/s, 0 % de fallos |
+| Perfil `overload` | 58 peticiones/s, latencia máxima 30 s | 145 peticiones/s, latencia máxima 5 s |
+| Al terminar la carga | `unhealthy` hasta reiniciar el contenedor | `health` responde `200` en milisegundos y no queda ninguna conexión en `idle in transaction` |
+
+Tras la corrección, bajo `overload` **`document-service` no rechazó ninguna petición**. Quien más rechazó fue `traceability-service` (alrededor del 9 % del total de peticiones, con `503`), porque cada verificación recalcula la cadena de hashes. Es el primer cuello de botella del sistema.
+
 ## Qué no mide
 
 - **Los datos de prueba no se limpian.** Cada iteración de escritura deja un pedido, un albarán y una factura (y un envío a la AEAT simulada) en la base de datos. En local se borran con `make clean`; en AWS, con `terraform destroy` al terminar.
