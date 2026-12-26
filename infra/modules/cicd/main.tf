@@ -126,6 +126,20 @@ data "aws_iam_policy_document" "permissions" {
     resources = [local.parameter_arn, "arn:aws:ssm:${var.aws_region}::parameter/aws/service/ami-amazon-linux-latest/*"]
   }
 
+  # The group where the containers write their logs. Listing the groups does not accept a resource
+  # (it is the same call the console makes); the tags are read only for the groups of the project.
+  statement {
+    sid       = "ReadLogGroups"
+    actions   = ["logs:DescribeLogGroups"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid       = "ReadLogGroupTags"
+    actions   = ["logs:ListTagsForResource", "logs:ListTagsLogGroup"]
+    resources = ["arn:aws:logs:${var.aws_region}:${local.account_id}:log-group:/${var.project_name}/*"]
+  }
+
   statement {
     sid       = "DescribeParameters"
     actions   = ["ssm:DescribeParameters", "ssm:ListTagsForResource"]

@@ -103,3 +103,47 @@ El gateway oculta el `X-Request-Id` que devuelve el servicio (`proxy_hide_header
 - **Qué no es JSON.** nginx escribe sus propios mensajes (arranque, parada, errores) en un formato de texto fijo que no se puede cambiar. Se deja `error_log` en `warn` y se silencian las líneas del *entrypoint* de la imagen (`NGINX_ENTRYPOINT_QUIET_LOGS`), de modo que un contenedor sano no escribe nada que no sea JSON. Un aviso o un error de nginx, si ocurre, sí sale en texto.
 - **Un `nginx.conf` principal propio** en cada imagen sustituye al de la imagen oficial, porque `log_format` y el `error_log` de arranque solo se pueden fijar ahí.
 
+## Logs en la consola de AWS (CloudWatch)
+
+En la instancia, Docker envía los logs de los cinco contenedores del sistema (los tres servicios, el gateway y la interfaz web) a CloudWatch Logs con el *driver* `awslogs`. Así se leen, filtran y buscan desde la consola de AWS, sin abrir una sesión en la instancia. Los de PostgreSQL y Redis no son JSON y se quedan en `docker logs`.
+
+| Qué | Valor |
+|---|---|
+| Grupo | `/verifactu-trace/containers` (la salida `log_group_name` de Terraform) |
+| Flujo | Uno por contenedor, con su nombre (por ejemplo `verifactu-document-service-1`) |
+| Región | `eu-north-1`, la misma que todo lo demás: los logs no salen de la UE |
+| Retención | 7 días (`log_retention_days`) |
+| Quién lo crea | Terraform. La instancia solo puede escribir en ese grupo (`logs:CreateLogStream` y `logs:PutLogEvents`): no crea grupos ni lee otros |
+
+Se consultan en *CloudWatch → Logs → Logs Insights*, que reconoce los campos de cada línea JSON. Por ejemplo, para seguir una petición por los tres servicios y el gateway:
+
+```
+fields @timestamp, service, level, message, path, status
+| filter request_id = "mi-id-7"
+| sort @timestamp asc
+```
+
+O las peticiones lentas o con error:
+
+```
+fields @timestamp, service, path, status, duration_ms
+| filter status >= 500 or duration_ms > 500
+| sort @timestamp desc
+| limit 50
+```
+
+### Decisiones
+
+| Decisión | Elección | Motivo |
+|---|---|---|
+| Modo de entrega | `non-blocking`, con un búfer de 4 MB | Si CloudWatch va lento o no responde, la aplicación no espera para escribir un log: si el búfer se llena, se descartan las líneas más antiguas. Prefiere perder logs a bloquear el servicio, justo lo que hay que evitar bajo carga |
+| Grupo | Lo crea Terraform, no el *driver* | El permiso de la instancia es mínimo (no puede crear grupos) y la retención queda en el código |
+| Valores en `compose.yaml` | `${AWS_REGION:-eu-north-1}` y `${LOG_GROUP:-/verifactu-trace/containers}` | El CD reemplaza el `compose.yaml` pero no el `.env` de la instancia: con valores por defecto, una instancia anterior sigue funcionando |
+| Auditoría del CD | El rol de solo lectura del pipeline puede leer el grupo (`logs:DescribeLogGroups` y las etiquetas del grupo del proyecto) | Sin ello, `terraform plan` fallaría al refrescar el grupo |
+| Datos personales | Los mismos logs que en local: sin IP, query string, cabeceras ni cuerpo | Ver la sección de logs de los servicios |
+
+### Limitaciones
+
+- Con `awslogs` el contenedor deja de guardar los logs en el disco como texto de Docker y `docker logs` usa una copia local limitada. Para el histórico, CloudWatch.
+- Una línea que el búfer descarta bajo carga extrema no se recupera.
+

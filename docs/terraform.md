@@ -137,8 +137,9 @@ Crea un único volumen de EBS `gp3`, cifrado, y devuelve su identificador (`volu
 | `root_volume_size_gb` | `20` | Disco de la instancia |
 | `db_user`, `db_name` | `verifactu` | Usuario y nombre de la base de datos |
 | `image_registry`, `image_tag` | `ghcr.io/pablomatgom/verifactu-trace`, `latest` | De dónde salen las imágenes y qué versión se ejecuta |
+| `log_retention_days` | `7` | Días que CloudWatch conserva los logs de los contenedores |
 
-Crea la instancia, su rol de IAM, el parámetro con la contraseña y la conexión del disco. Tras el primer arranque Terraform ignora su `user_data`, porque el CD cambia la versión de la aplicación sin reemplazar la instancia. Devuelve `instance_id` y `public_ip`; la raíz añade `health_urls`, las direcciones donde comprobar cada servicio. El detalle del arranque está en [`hito3.md`](hito3.md#capa-de-cómputo).
+Crea la instancia, su rol de IAM, el parámetro con la contraseña, la conexión del disco y el grupo de logs de CloudWatch (con el permiso de la instancia para escribir solo en él). Tras el primer arranque Terraform ignora su `user_data`, porque el CD cambia la versión de la aplicación sin reemplazar la instancia. Devuelve `instance_id` y `public_ip`; la raíz añade `health_urls`, las direcciones donde comprobar cada servicio. El detalle del arranque está en [`hito3.md`](hito3.md#capa-de-cómputo).
 
 ## Proveedor y región
 

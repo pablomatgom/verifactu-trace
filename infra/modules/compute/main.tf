@@ -6,6 +6,7 @@ locals {
   compose_sha256  = "7758048ad38e580f22559603312874fec8bb638d021a9e64182385fc17cc12a2"
 
   password_parameter = "/${var.project_name}/db-password"
+  log_group_name     = "/${var.project_name}/containers"
 }
 
 # --- Image of the system --------------------------------------------------------------------
@@ -66,6 +67,32 @@ resource "aws_iam_role_policy" "read_password" {
   policy = data.aws_iam_policy_document.read_password.json
 }
 
+# --- The logs -------------------------------------------------------------------------------
+
+# The containers write their logs as JSON and Docker sends them here (the `awslogs` driver), so
+# they can be read, filtered and searched in the console without opening a session on the
+# instance. They are kept for a few days only: they are for diagnosing, not for the record. The
+# group is in the same region as everything else, so the logs stay in the European Union.
+resource "aws_cloudwatch_log_group" "containers" {
+  name              = local.log_group_name
+  retention_in_days = var.log_retention_days
+}
+
+# The instance can write in this group and nowhere else. It cannot create groups (Terraform does)
+# or read what other groups hold.
+data "aws_iam_policy_document" "write_logs" {
+  statement {
+    actions   = ["logs:CreateLogStream", "logs:PutLogEvents"]
+    resources = ["${aws_cloudwatch_log_group.containers.arn}:*"]
+  }
+}
+
+resource "aws_iam_role_policy" "write_logs" {
+  name   = "write-container-logs"
+  role   = aws_iam_role.app.id
+  policy = data.aws_iam_policy_document.write_logs.json
+}
+
 resource "aws_iam_instance_profile" "app" {
   name = "${var.project_name}-app"
   role = aws_iam_role.app.name
@@ -98,6 +125,7 @@ resource "aws_instance" "app" {
     db_name            = var.db_name
     image_registry     = var.image_registry
     image_tag          = var.image_tag
+    log_group          = local.log_group_name
   })
   # IMDSv2 only: a request to the metadata service needs a token, which blocks the theft of
   # credentials through a server-side request forgery.
@@ -114,8 +142,9 @@ resource "aws_instance" "app" {
 
   tags = { Name = "${var.project_name}-app" }
 
-  # The instance reads the password as soon as it boots, so the permission has to exist before.
-  depends_on = [aws_iam_role_policy.read_password]
+  # The instance reads the password and starts the containers, which write in the log group, as
+  # soon as it boots, so the permissions and the group have to exist before.
+  depends_on = [aws_iam_role_policy.read_password, aws_iam_role_policy.write_logs]
 
   lifecycle {
     # `ami`: a newer image does not replace a running instance.
