@@ -26,3 +26,17 @@ def redis_url() -> str:
         return os.environ["REDIS_URL"]
     except KeyError:
         raise RuntimeError("The REDIS_URL environment variable is not set") from None
+
+
+def max_concurrent_requests() -> int:
+    """How many requests are worked on at once (MAX_CONCURRENT_REQUESTS).
+
+    The database pool holds 15 connections (app/db.py). The default leaves three of them free for
+    the health check and the background work, so a request that gets in always finds a connection.
+    """
+    return int(os.environ.get("MAX_CONCURRENT_REQUESTS", "12"))
+
+
+def queue_wait_seconds() -> float:
+    """How long a request waits for a free place before it is answered 503 (QUEUE_WAIT_SECONDS)."""
+    return float(os.environ.get("QUEUE_WAIT_SECONDS", "2"))
