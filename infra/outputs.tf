@@ -65,3 +65,8 @@ output "github_actions_role_arn" {
   description = "Role that the CD workflow assumes. It goes in the AWS_ROLE_ARN secret of the repository."
   value       = module.cicd.role_arn
 }
+
+output "log_group_name" {
+  description = "CloudWatch log group that holds the logs of the containers."
+  value       = module.compute.log_group_name
+}

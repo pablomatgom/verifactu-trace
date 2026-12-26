@@ -65,3 +65,9 @@ variable "image_tag" {
   type        = string
   default     = "latest"
 }
+
+variable "log_retention_days" {
+  description = "Days that CloudWatch keeps the logs of the containers."
+  type        = number
+  default     = 7
+}

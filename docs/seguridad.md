@@ -65,6 +65,7 @@ Toda la infraestructura está en **`eu-north-1` (Estocolmo, Suecia)**, un Estado
 | Facturas, albaranes, pedidos y datos de los clientes | Disco EBS cifrado, con la base de datos PostgreSQL | `eu-north-1` |
 | Eventos de Redis | Volumen de Docker en el disco del sistema, cifrado | `eu-north-1` |
 | Contraseña de la base de datos | Parameter Store | `eu-north-1` |
+| Logs de los contenedores | CloudWatch Logs, grupo `/verifactu-trace/containers`, 7 días | `eu-north-1` |
 | Estado de Terraform | Bucket de S3 cifrado | `eu-north-1` |
 | Imágenes de los contenedores | GitHub Container Registry | No contienen datos personales |
 | Código y logs del CI | GitHub | No contienen datos personales: el CI usa datos de prueba |

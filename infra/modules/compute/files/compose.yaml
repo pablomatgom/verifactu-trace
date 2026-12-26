@@ -4,6 +4,21 @@
 #   - the gateway publishes its port on every interface: the security group decides who reaches it;
 #   - the data of PostgreSQL live on the attached disk, mounted in /mnt/postgres.
 # The values come from the .env file that the instance writes when it boots.
+#
+# The logs of the five containers of the system go to CloudWatch Logs, where they can be read in the
+# console. The values have defaults, so an instance whose .env was written before this existed
+# (the deployment replaces this file, not the .env) still works.
+x-logging: &logging
+  driver: awslogs
+  options:
+    awslogs-region: ${AWS_REGION:-eu-north-1}
+    awslogs-group: ${LOG_GROUP:-/verifactu-trace/containers}
+    # One stream per container, named after it.
+    tag: "{{.Name}}"
+    # If CloudWatch is slow or unreachable, the container keeps working and the oldest lines
+    # beyond the buffer are dropped, instead of the application waiting to write a log.
+    mode: non-blocking
+    max-buffer-size: 4m
 
 services:
   postgres:
@@ -47,6 +62,7 @@ services:
   document-service:
     image: ${IMAGE_REGISTRY:?IMAGE_REGISTRY is not set}/document-service:${IMAGE_TAG:?IMAGE_TAG is not set}
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       DATABASE_SCHEMA: documents
@@ -63,6 +79,7 @@ services:
   traceability-service:
     image: ${IMAGE_REGISTRY}/traceability-service:${IMAGE_TAG}
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       DATABASE_SCHEMA: traceability
@@ -80,6 +97,7 @@ services:
   submission-service:
     image: ${IMAGE_REGISTRY}/submission-service:${IMAGE_TAG}
     restart: unless-stopped
+    logging: *logging
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
       DATABASE_SCHEMA: submissions
@@ -101,12 +119,14 @@ services:
   web-ui:
     image: ${IMAGE_REGISTRY}/web-ui:${IMAGE_TAG}
     restart: unless-stopped
+    logging: *logging
     networks:
       - edge
 
   api-gateway:
     image: ${IMAGE_REGISTRY}/api-gateway:${IMAGE_TAG}
     restart: unless-stopped
+    logging: *logging
     # The only published port: the security group opens port 80 to the Internet.
     ports:
       - "80:8080"
