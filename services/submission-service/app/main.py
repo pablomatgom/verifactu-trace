@@ -41,7 +41,7 @@ async def lifespan(app: FastAPI) -> AsyncIterator[None]:
 
 configure_logging(SERVICE_NAME)
 
-app = FastAPI(title=SERVICE_NAME, version="0.1.0", lifespan=lifespan)
+app = FastAPI(title=SERVICE_NAME, version="1.0.0", lifespan=lifespan)
 
 # The limit goes first and the log after it, so the log is the outer one and also writes the
 # requests the limit rejects.

@@ -9,7 +9,7 @@ from app.logging_config import RequestLogMiddleware, configure_logging
 
 configure_logging(SERVICE_NAME)
 
-app = FastAPI(title=SERVICE_NAME, version="0.1.0")
+app = FastAPI(title=SERVICE_NAME, version="1.0.0")
 
 # The limit goes first and the log after it, so the log is the outer one and also writes the
 # requests the limit rejects.
