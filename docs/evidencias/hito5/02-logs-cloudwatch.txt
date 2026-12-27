@@ -1,0 +1,20 @@
+# 2026-12-27T11:37:14Z | Los logs de los contenedores en CloudWatch Logs (issue #123)
+# Tras el apply, antes de la campaña de carga. Cada línea es un objeto JSON.
+
+$ aws logs describe-log-streams --log-group-name /verifactu-trace/containers --query "logStreams[].logStreamName"
+verifactu-api-gateway-1
+verifactu-document-service-1
+verifactu-submission-service-1
+verifactu-traceability-service-1
+verifactu-web-ui-1
+
+$ aws logs get-log-events --log-group-name /verifactu-trace/containers --log-stream-name verifactu-api-gateway-1 --limit 2
+{"timestamp":"2026-12-27T11:34:06+00:00","level":"INFO","service":"api-gateway","logger":"nginx","message":"request","request_id":"c1c7cc547bf98c2fd57cf965d6fd7f36","method":"GET","path":"/ui/","status":200,"duration_s":0.001,"bytes":1717,"upstream":"web_ui"}
+{"timestamp":"2026-12-27T11:34:06+00:00","level":"INFO","service":"api-gateway","logger":"nginx","message":"request","request_id":"63fbede7312cae0296296897e72c04af","method":"GET","path":"/health/document-service","status":200,"duration_s":0.002,"bytes":90,"upstream":"document_service"}
+
+$ aws logs get-log-events --log-group-name /verifactu-trace/containers --log-stream-name verifactu-document-service-1 --limit 2
+{"timestamp": "2026-12-27T11:36:22.458+00:00", "level": "INFO", "service": "document-service", "logger": "app.logging_config", "message": "request", "request_id": "4803393eb75e4f7e8d7feb66e3d4ce2e", "method": "GET", "path": "/health", "status": 200, "duration_ms": 2.8}
+{"timestamp": "2026-12-27T11:36:52.813+00:00", "level": "INFO", "service": "document-service", "logger": "app.logging_config", "message": "request", "request_id": "0318f1ca99184e89b6f4d5d3d1f88494", "method": "GET", "path": "/health", "status": 200, "duration_ms": 2.8}
+
+$ aws logs describe-log-groups --log-group-name-prefix /verifactu-trace --query "logGroups[].[logGroupName,retentionInDays]"
+/verifactu-trace/containers	7

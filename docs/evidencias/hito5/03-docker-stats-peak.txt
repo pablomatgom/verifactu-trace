@@ -1,0 +1,29 @@
+# 2026-12-27T12:00:35Z | docker stats y top en la instancia, a mitad de una repetición del perfil peak (50 usuarios)
+# Se repite peak solo para ver qué contenedor consume la CPU: en la campaña no se capturó.
+
+NAME                               CPU %     MEM USAGE / LIMIT
+verifactu-api-gateway-1            2.69%     5.055MiB / 1.865GiB
+verifactu-submission-service-1     8.22%     76.71MiB / 1.865GiB
+verifactu-traceability-service-1   19.30%    86.26MiB / 1.865GiB
+verifactu-document-service-1       84.06%    105.1MiB / 1.865GiB
+verifactu-postgres-1               54.76%    113.2MiB / 1.865GiB
+verifactu-redis-1                  5.19%     6.699MiB / 1.865GiB
+verifactu-web-ui-1                 0.00%     6.375MiB / 1.865GiB
+
+ 12:00:40 up 30 min,  0 users,  load average: 4.84, 3.63, 2.61
+
+top - 12:00:40 up 30 min,  0 users,  load average: 4.84, 3.63, 2.61
+Tasks: 153 total,   4 running, 149 sleeping,   0 stopped,   0 zombie
+%Cpu(s): 78.1 us, 12.5 sy,  0.0 ni,  9.4 id,  0.0 wa,  0.0 hi,  0.0 si,  0.0 st
+MiB Mem :   1909.6 total,     72.5 free,    691.6 used,   1145.4 buff/cache
+MiB Swap:      0.0 total,      0.0 free,      0.0 used.    993.4 avail Mem 
+
+    PID USER      PR  NI    VIRT    RES    SHR S  %CPU  %MEM     TIME+ COMMAND
+  28588 10001     20   0 1197648  99696  25356 R  81.2   5.1   7:05.08 uvicorn
+  28712 10001     20   0 1260964  97408  26396 R  31.2   5.0   1:42.98 uvicorn
+  28812 10001     20   0  662728  91948  25272 S  12.5   4.7   1:15.49 uvicorn
+  45306 70        20   0  178888  34936  31244 S  12.5   1.8   0:00.09 postgres
+  29116 root      20   0 2036912  20696  14204 S   6.2   1.1   0:04.44 contain+
+  35911 70        20   0  178516  29664  26284 S   6.2   1.5   0:04.35 postgres
+  45280 70        20   0  178780  35888  32256 S   6.2   1.8   0:00.10 postgres
+

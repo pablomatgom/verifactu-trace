@@ -1,0 +1,107 @@
+# 2026-12-27 | Workflow CD lanzado a mano (workflow_dispatch) sobre main, commit 9bd7f32
+# https://github.com/pablomatgom/verifactu-trace/actions/runs/52110460597
+# Resultado: success en los tres trabajos (imágenes, auditoría de deriva y despliegue).
+# Extracto del log. La auditoría refresca el grupo de logs y su política con el rol de solo lectura del
+# pipeline y no encuentra diferencias: es lo que verifica el criterio de la issue #123. El despliegue y el
+# smoke test cierran la prueba.
+
+== Audit the infrastructure (drift) / Plan
+module.compute.aws_cloudwatch_log_group.containers: Refreshing state... [id=/verifactu-trace/containers]
+module.cicd.aws_iam_role.github_actions: Refreshing state... [id=verifactu-trace-github-actions]
+module.cicd.aws_iam_role_policy.github_actions: Refreshing state... [id=verifactu-trace-github-actions:audit-and-deploy]
+module.compute.data.aws_iam_policy_document.write_logs: Reading...
+module.compute.data.aws_iam_policy_document.write_logs: Read complete after 0s [id=1464881512]
+module.compute.aws_iam_role_policy.write_logs: Refreshing state... [id=verifactu-trace-app:write-container-logs]
+module.compute.aws_instance.app: Refreshing state... [id=i-0dc57d36ac1ff2170]
+No changes. Your infrastructure matches the configuration.
+and found no differences, so no changes are needed.
+
+== Deploy / Update the instance
+Command 63622737-7bec-42d8-9316-4ae2ea3e11f3 sent to i-0dc57d36ac1ff2170
+Status: InProgress
+Status: InProgress
+Status: InProgress
+Status: InProgress
+Status: InProgress
+Status: InProgress
+Status: Success
+ Image ghcr.io/pablomatgom/verifactu-trace/document-service:sha-9bd7f32 Pulling 
+ Image ghcr.io/pablomatgom/verifactu-trace/web-ui:sha-9bd7f32 Pulling 
+ Image ghcr.io/pablomatgom/verifactu-trace/traceability-service:sha-9bd7f32 Pulling 
+ Image ghcr.io/pablomatgom/verifactu-trace/submission-service:sha-9bd7f32 Pulling 
+ Image ghcr.io/pablomatgom/verifactu-trace/api-gateway:sha-9bd7f32 Pulling 
+ Image postgres:17-alpine Pulling 
+ Image redis:7-alpine Pulling 
+ Image ghcr.io/pablomatgom/verifactu-trace/traceability-service:sha-9bd7f32 Pulled 
+ Image ghcr.io/pablomatgom/verifactu-trace/web-ui:sha-9bd7f32 Pulled 
+ Image ghcr.io/pablomatgom/verifactu-trace/api-gateway:sha-9bd7f32 Pulled 
+ Image ghcr.io/pablomatgom/verifactu-trace/document-service:sha-9bd7f32 Pulled 
+ Image ghcr.io/pablomatgom/verifactu-trace/submission-service:sha-9bd7f32 Pulled 
+ Image redis:7-alpine Pulled 
+ Image postgres:17-alpine Pulled 
+ Container verifactu-postgres-1 Running 
+ Container verifactu-redis-1 Running 
+ Container verifactu-document-service-1 Recreate 
+ Container verifactu-submission-service-1 Recreate 
+ Container verifactu-traceability-service-1 Recreate 
+ Container verifactu-web-ui-1 Recreate 
+ Container verifactu-web-ui-1 Recreated 
+ Container verifactu-document-service-1 Recreated 
+ Container verifactu-submission-service-1 Recreated 
+ Container verifactu-traceability-service-1 Recreated 
+ Container verifactu-api-gateway-1 Recreate 
+ Container verifactu-api-gateway-1 Recreated 
+ Container verifactu-web-ui-1 Starting 
+ Container verifactu-postgres-1 Waiting 
+ Container verifactu-redis-1 Waiting 
+ Container verifactu-postgres-1 Healthy 
+ Container verifactu-redis-1 Healthy 
+ Container verifactu-document-service-1 Starting 
+ Container verifactu-submission-service-1 Starting 
+ Container verifactu-traceability-service-1 Starting 
+ Container verifactu-web-ui-1 Started 
+ Container verifactu-web-ui-1 Waiting 
+ Container verifactu-document-service-1 Started 
+ Container verifactu-document-service-1 Waiting 
+ Container verifactu-submission-service-1 Started 
+ Container verifactu-submission-service-1 Waiting 
+ Container verifactu-traceability-service-1 Started 
+ Container verifactu-traceability-service-1 Waiting 
+ Container verifactu-web-ui-1 Healthy 
+ Container verifactu-submission-service-1 Healthy 
+ Container verifactu-document-service-1 Healthy 
+ Container verifactu-traceability-service-1 Healthy 
+ Container verifactu-api-gateway-1 Starting 
+ Container verifactu-api-gateway-1 Started 
+ Container verifactu-document-service-1 Waiting 
+ Container verifactu-traceability-service-1 Waiting 
+ Container verifactu-submission-service-1 Waiting 
+ Container verifactu-web-ui-1 Waiting 
+ Container verifactu-api-gateway-1 Waiting 
+ Container verifactu-postgres-1 Waiting 
+ Container verifactu-redis-1 Waiting 
+ Container verifactu-postgres-1 Healthy 
+ Container verifactu-redis-1 Healthy 
+ Container verifactu-traceability-service-1 Healthy 
+ Container verifactu-web-ui-1 Healthy 
+ Container verifactu-document-service-1 Healthy 
+ Container verifactu-submission-service-1 Healthy 
+ Container verifactu-api-gateway-1 Healthy 
+	== Deploying sha-9bd7f32 (running now: latest)
+== Pull the images
+== Start the new version
+NAME                               IMAGE                                                                  COMMAND                  SERVICE                CREATED              STATUS                        PORTS
+verifactu-api-gateway-1            ghcr.io/pablomatgom/verifactu-trace/api-gateway:sha-9bd7f32            "/docker-entrypoint.…"   api-gateway            About a minute ago   Up 30 seconds (healthy)       0.0.0.0:80->8080/tcp, [::]:80->8080/tcp
+verifactu-document-service-1       ghcr.io/pablomatgom/verifactu-trace/document-service:sha-9bd7f32       "sh -c 'alembic upgr…"   document-service       About a minute ago   Up About a minute (healthy)   8001/tcp
+verifactu-postgres-1               postgres:17-alpine                                                     "docker-entrypoint.s…"   postgres               About an hour ago    Up About an hour (healthy)    
+verifactu-redis-1                  redis:7-alpine                                                         "docker-entrypoint.s…"   redis                  About an hour ago    Up About an hour (healthy)    
+verifactu-submission-service-1     ghcr.io/pablomatgom/verifactu-trace/submission-service:sha-9bd7f32     "sh -c 'alembic upgr…"   submission-service     About a minute ago   Up About a minute (healthy)   8003/tcp
+verifactu-traceability-service-1   ghcr.io/pablomatgom/verifactu-trace/traceability-service:sha-9bd7f32   "sh -c 'alembic upgr…"   traceability-service   About a minute ago   Up About a minute (healthy)   8002/tcp
+verifactu-web-ui-1                 ghcr.io/pablomatgom/verifactu-trace/web-ui:sha-9bd7f32                 "/docker-entrypoint.…"   web-ui                 About a minute ago   Up About a minute (healthy)   8080/tcp
+== Done: sha-9bd7f32
+
+== Deploy / Smoke test
+{"status":"ok","service":"api-gateway"}
+{"status":"ok","service":"document-service","dependencies":{"database":"ok","redis":"ok"}}
+{"status":"ok","service":"traceability-service","dependencies":{"database":"ok","redis":"ok"}}
+{"status":"ok","service":"submission-service","dependencies":{"database":"ok","redis":"ok"}}
