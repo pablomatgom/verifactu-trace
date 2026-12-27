@@ -1,0 +1,39 @@
+# 2026-12-27T12:02:24Z | CloudWatch Logs Insights sobre /verifactu-trace/containers
+# Ventana: 2026-12-27T11:36:00Z a 11:58:00Z (smoke, normal, peak y overload de la campaña).
+# Insights tarda unos minutos en indexar las últimas líneas: una primera ejecución, hecha justo al terminar, daba 133 errores menos en el gateway. Estas cifras se tomaron más tarde y coinciden con las peticiones fallidas que contó k6 (3.808).
+
+# Consulta: fields service, status | filter message = "request" | stats count() as peticiones by service, status | sort service, status
+service  status  peticiones
+api-gateway  200  27519
+api-gateway  201  16930
+api-gateway  404  4
+api-gateway  499  2
+api-gateway  502  2
+api-gateway  503  3806
+document-service  200  22618
+document-service  201  16930
+document-service  503  120
+submission-service  200  2289
+traceability-service  200  11496
+traceability-service  404  4
+traceability-service  503  3697
+(registros analizados: 105480, coincidentes: 105417)
+
+# Consulta: fields service | filter message = "request" and status >= 500 | stats count() as errores_5xx by service
+service  errores_5xx
+traceability-service  3697
+api-gateway  3808
+document-service  120
+(registros analizados: 105480, coincidentes: 7625)
+
+# Consulta: fields service, duration_ms | filter message = "request" and service in ["document-service","traceability-service","submission-service"] | stats count() as peticiones, avg(duration_ms) as media_ms, pct(duration_ms,95) as p95_ms, pct(duration_ms,99) as p99_ms, max(duration_ms) as max_ms by service
+service  peticiones  media_ms  p95_ms  p99_ms  max_ms
+traceability-service  15197  1002.5517  1980.6468  5095.6309  7991
+submission-service  2289  13.9123  28.8849  43.0826  92.4
+document-service  39668  463.3439  1746.177  1980.6468  2495.9
+(registros analizados: 105480, coincidentes: 57154)
+
+# Consulta: fields @message | filter level = "ERROR" | stats count() as lineas_error by service, logger
+service  logger  lineas_error
+api-gateway  nginx  3808
+(registros analizados: 105480, coincidentes: 3808)

@@ -1,0 +1,22 @@
+# 2026-12-27T12:02:46Z | Recuperación tras overload: salud de los servicios y perfil smoke, sin reiniciar nada
+# overload terminó a las 11:55:54Z. Es posterior a la repetición de peak (de 11:58:55Z a las 12:02Z aprox.).
+
+health document-service: 200 en 0.135550s
+health traceability-service: 200 en 0.132570s
+health submission-service: 200 en 0.135793s
+
+    ✓ 'p(95)<3000' p(95)=93.4ms
+    ✓ 'p(95)<500' p(95)=100.62ms
+    ✓ 'p(99)<1500' p(99)=117.12ms
+    http_req_failed
+    ✓ 'rate<0.01' rate=0.00%
+    ✓ order issued
+    ✓ delivery note issued
+    ✓ invoice issued
+    ✓ the chain is valid
+    ✓ consulted
+    http_req_duration..............: avg=81ms     min=67.18ms  med=76.99ms  p(90)=97.51ms  p(95)=100.62ms p(99)=117.12ms max=118.56ms
+    http_req_failed................: 0.00%  0 out of 71
+    http_reqs......................: 71     2.295231/s
+    iterations.....................: 46     1.487051/s
+Summary saved in loadtest/results/smoke-20261227T120247Z.json

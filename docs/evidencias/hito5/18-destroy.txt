@@ -1,0 +1,100 @@
+# 2026-12-27 | terraform destroy (extracto) y comprobación de que no queda nada
+#
+# Se omiten el plan detallado de cada recurso (todo con "- destroy") y el user_data de la instancia,
+# que ocupan más de 800 líneas. Se conservan el resumen del plan, la destrucción de los 25 recursos
+# y las comprobaciones de vacío de después.
+
+$ terraform destroy
+[...]
+Plan: 0 to add, 0 to change, 25 to destroy.
+
+Do you really want to destroy all resources?
+  Enter a value: yes
+
+module.compute.aws_iam_role_policy_attachment.ssm_core: Destroying... [id=verifactu-trace-app/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+module.network.aws_route_table_association.private: Destroying... [id=rtbassoc-0e2b93822bb7a74b5]
+module.cicd.aws_iam_role_policy.github_actions: Destroying... [id=verifactu-trace-github-actions:audit-and-deploy]
+module.network.aws_route_table_association.public: Destroying... [id=rtbassoc-06031fba7b14f3614]
+module.compute.aws_volume_attachment.postgres_data: Destroying... [id=vai-3096259949]
+module.network.aws_default_security_group.default: Destroying... [id=sg-0f95654e123aac865]
+module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"]: Destroying... [id=sgr-0ab01b76d85e49757]
+module.network.aws_vpc_security_group_egress_rule.compute_all: Destroying... [id=sgr-0d5e9148d1772abb8]
+module.network.aws_default_security_group.default: Destruction complete after 0s
+module.cicd.aws_iam_role_policy.github_actions: Destruction complete after 1s
+module.cicd.aws_iam_role.github_actions: Destroying... [id=verifactu-trace-github-actions]
+module.compute.aws_iam_role_policy_attachment.ssm_core: Destruction complete after 1s
+module.network.aws_vpc_security_group_egress_rule.compute_all: Destruction complete after 1s
+module.network.aws_route_table_association.private: Destruction complete after 1s
+module.network.aws_route_table.private: Destroying... [id=rtb-084d2c1b4a63fe184]
+module.network.aws_subnet.private: Destroying... [id=subnet-0aa2b62feb273e319]
+module.network.aws_route_table_association.public: Destruction complete after 1s
+module.network.aws_route_table.public: Destroying... [id=rtb-092c645e246a856df]
+module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"]: Destruction complete after 1s
+module.cicd.aws_iam_role.github_actions: Destruction complete after 0s
+module.cicd.aws_iam_openid_connect_provider.github: Destroying... [id=arn:aws:iam::529470780070:oidc-provider/token.actions.githubusercontent.com]
+module.cicd.aws_iam_openid_connect_provider.github: Destruction complete after 0s
+module.network.aws_subnet.private: Destruction complete after 1s
+module.network.aws_route_table.public: Destruction complete after 1s
+module.network.aws_internet_gateway.main: Destroying... [id=igw-0916adb7d746cf717]
+module.network.aws_route_table.private: Destruction complete after 1s
+module.compute.aws_volume_attachment.postgres_data: Still destroying... [id=vai-3096259949, 00m10s elapsed]
+module.network.aws_internet_gateway.main: Still destroying... [id=igw-0916adb7d746cf717, 00m10s elapsed]
+module.network.aws_internet_gateway.main: Destruction complete after 18s
+module.compute.aws_volume_attachment.postgres_data: Still destroying... [id=vai-3096259949, 00m20s elapsed]
+module.compute.aws_volume_attachment.postgres_data: Destruction complete after 25s
+module.compute.aws_instance.app: Destroying... [id=i-0dc57d36ac1ff2170]
+module.compute.aws_instance.app: Still destroying... [id=i-0dc57d36ac1ff2170, 00m10s elapsed]
+module.compute.aws_instance.app: Destruction complete after 10s
+module.compute.aws_iam_role_policy.write_logs: Destroying... [id=verifactu-trace-app:write-container-logs]
+module.compute.aws_iam_role_policy.read_password: Destroying... [id=verifactu-trace-app:read-db-password]
+module.compute.aws_iam_instance_profile.app: Destroying... [id=verifactu-trace-app]
+module.storage.aws_ebs_volume.postgres_data: Destroying... [id=vol-0df5183df24de20bc]
+module.network.aws_subnet.public: Destroying... [id=subnet-0eba6ce8b25b37047]
+module.network.aws_security_group.compute: Destroying... [id=sg-0e353a7f1687e1a37]
+module.compute.aws_iam_role_policy.read_password: Destruction complete after 1s
+module.compute.aws_ssm_parameter.db_password: Destroying... [id=/verifactu-trace/db-password]
+module.compute.aws_iam_role_policy.write_logs: Destruction complete after 1s
+module.compute.aws_cloudwatch_log_group.containers: Destroying... [id=/verifactu-trace/containers]
+module.compute.aws_iam_instance_profile.app: Destruction complete after 1s
+module.compute.aws_iam_role.app: Destroying... [id=verifactu-trace-app]
+module.compute.aws_cloudwatch_log_group.containers: Destruction complete after 0s
+module.compute.aws_ssm_parameter.db_password: Destruction complete after 0s
+module.network.aws_subnet.public: Destruction complete after 1s
+module.network.aws_security_group.compute: Destruction complete after 1s
+module.network.aws_vpc.main: Destroying... [id=vpc-05033bf8ffe6ce73e]
+module.compute.aws_iam_role.app: Destruction complete after 1s
+module.network.aws_vpc.main: Destruction complete after 1s
+module.storage.aws_ebs_volume.postgres_data: Still destroying... [id=vol-0df5183df24de20bc, 00m10s elapsed]
+module.storage.aws_ebs_volume.postgres_data: Destruction complete after 11s
+
+Destroy complete! Resources: 25 destroyed.
+
+# Comprobaciones de vacío, ejecutadas por el usuario justo después:
+
+$ aws ec2 describe-instances --region eu-north-1 --query "Reservations[].Instances[].[InstanceId,State.Name]" --output text
+i-0dc57d36ac1ff2170	terminated
+$ aws ec2 describe-volumes --region eu-north-1 --query "Volumes[].VolumeId" --output text
+(vacío)
+$ aws logs describe-log-groups --region eu-north-1 --log-group-name-prefix /verifactu-trace --query "logGroups[].logGroupName" --output text
+(vacío)
+$ terraform state list
+(vacío)
+
+# Segunda comprobación, independiente, hecha después (2026-12-27T12:57:59Z):
+
+$ aws ec2 describe-instances (en estado distinto de terminated)
+(vacío)
+$ aws ec2 describe-volumes
+(vacío)
+$ aws ec2 describe-addresses (IP elásticas)
+(vacío)
+$ aws ec2 describe-nat-gateways (activos)
+(vacío)
+$ aws ec2 describe-vpcs (etiquetadas Project=verifactu-trace)
+(vacío)
+$ aws iam list-roles (verifactu-trace*)
+(vacío)
+$ aws ssm describe-parameters (/verifactu-trace*)
+(vacío)
+$ aws logs describe-log-groups (/verifactu-trace*)
+(vacío)

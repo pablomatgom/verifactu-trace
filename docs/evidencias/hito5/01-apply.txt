@@ -1,0 +1,269 @@
+# 2026-12-27 | terraform apply (extracto)
+#
+# Salida del `terraform apply` con el que empieza la sesión de la campaña de carga (issue #115).
+# Se omiten las partes del plan que no cambian respecto al Hito 3 y se marcan con [...]. Se
+# conservan las nuevas del Hito 5 (el grupo de logs de CloudWatch, el permiso de la instancia
+# para escribir en él y los permisos de lectura del rol del pipeline), el resumen del plan, la
+# creación de los 25 recursos y las salidas. La línea que define TF_VAR_db_password se ha quitado.
+
+$ cd infra
+$ terraform apply
+
+[...]
+
+Terraform will perform the following actions:
+
+  # module.cicd.data.aws_iam_policy_document.permissions will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "permissions" {
+      [...]
+      + statement {
+          + actions   = [
+              + "logs:DescribeLogGroups",
+            ]
+          + resources = [
+              + "*",
+            ]
+          + sid       = "ReadLogGroups"
+        }
+      + statement {
+          + actions   = [
+              + "logs:ListTagsForResource",
+              + "logs:ListTagsLogGroup",
+            ]
+          + resources = [
+              + "arn:aws:logs:eu-north-1:529470780070:log-group:/verifactu-trace/*",
+            ]
+          + sid       = "ReadLogGroupTags"
+        }
+      [...]
+    }
+
+  # module.compute.data.aws_iam_policy_document.write_logs will be read during apply
+  # (config refers to values not yet known)
+ <= data "aws_iam_policy_document" "write_logs" {
+      + id            = (known after apply)
+      + json          = (known after apply)
+      + minified_json = (known after apply)
+
+      + statement {
+          + actions   = [
+              + "logs:CreateLogStream",
+              + "logs:PutLogEvents",
+            ]
+          + resources = [
+              + (known after apply),
+            ]
+        }
+    }
+
+  # module.compute.aws_cloudwatch_log_group.containers will be created
+  + resource "aws_cloudwatch_log_group" "containers" {
+      + arn                         = (known after apply)
+      + deletion_protection_enabled = (known after apply)
+      + id                          = (known after apply)
+      + log_group_class             = (known after apply)
+      + name                        = "/verifactu-trace/containers"
+      + name_prefix                 = (known after apply)
+      + region                      = "eu-north-1"
+      + retention_in_days           = 7
+      + skip_destroy                = false
+      + tags_all                    = {
+          + "ManagedBy" = "terraform"
+          + "Project"   = "verifactu-trace"
+        }
+    }
+
+  # module.compute.aws_iam_role_policy.write_logs will be created
+  + resource "aws_iam_role_policy" "write_logs" {
+      + id          = (known after apply)
+      + name        = "write-container-logs"
+      + name_prefix = (known after apply)
+      + policy      = (known after apply)
+      + role        = (known after apply)
+    }
+
+  # module.compute.aws_instance.app will be created
+  + resource "aws_instance" "app" {
+      + ami                                  = "ami-0a925b514f77b3e1e"
+      [...]
+      + instance_type                        = "t3.small"
+      [...]
+      + metadata_options {
+          + http_endpoint               = "enabled"
+          + http_protocol_ipv6          = "disabled"
+          + http_put_response_hop_limit = (known after apply)
+          + http_tokens                 = "required"
+          + instance_metadata_tags      = (known after apply)
+        }
+      [...]
+      + root_block_device {
+          + delete_on_termination = true
+          + device_name           = (known after apply)
+          + encrypted             = true
+          [...]
+          + volume_size           = 20
+          + volume_type           = "gp3"
+        }
+      [...]
+    }
+
+  # module.compute.aws_ssm_parameter.db_password will be created
+  + resource "aws_ssm_parameter" "db_password" {
+      [...]
+      + name           = "/verifactu-trace/db-password"
+      [...]
+      + type           = "SecureString"
+      + value          = (sensitive value)
+      [...]
+    }
+
+  [...]
+
+  # module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"] will be created
+  + resource "aws_vpc_security_group_ingress_rule" "app" {
+      [...]
+      + cidr_ipv4              = "0.0.0.0/0"
+      + description            = "Application port 80"
+      + from_port              = 80
+      + ip_protocol            = "tcp"
+      [...]
+      + to_port                = 80
+    }
+
+  # module.storage.aws_ebs_volume.postgres_data will be created
+  + resource "aws_ebs_volume" "postgres_data" {
+      [...]
+      + encrypted         = true
+      [...]
+      + size              = 10
+      [...]
+    }
+
+Plan: 25 to add, 0 to change, 0 to destroy.
+
+Changes to Outputs:
+  + account_id                = "529470780070"
+  + api_url                   = (known after apply)
+  + availability_zone         = "eu-north-1a"
+  + compute_security_group_id = (known after apply)
+  + data_volume_id            = (known after apply)
+  + github_actions_role_arn   = (known after apply)
+  + health_urls               = [
+      + (known after apply),
+      + (known after apply),
+      + (known after apply),
+      + (known after apply),
+    ]
+  + instance_id               = (known after apply)
+  + log_group_name            = "/verifactu-trace/containers"
+  + private_subnet_id         = (known after apply)
+  + public_ip                 = (known after apply)
+  + public_subnet_id          = (known after apply)
+  + region                    = "eu-north-1"
+  + vpc_id                    = (known after apply)
+
+Do you want to perform these actions?
+  Terraform will perform the actions described above.
+  Only 'yes' will be accepted to approve.
+
+  Enter a value: yes
+
+module.compute.aws_cloudwatch_log_group.containers: Creating...
+module.cicd.aws_iam_openid_connect_provider.github: Creating...
+module.storage.aws_ebs_volume.postgres_data: Creating...
+module.compute.aws_ssm_parameter.db_password: Creating...
+module.network.aws_vpc.main: Creating...
+module.compute.aws_iam_role.app: Creating...
+module.compute.aws_cloudwatch_log_group.containers: Creation complete after 1s [id=/verifactu-trace/containers]
+module.compute.data.aws_iam_policy_document.write_logs: Reading...
+module.compute.data.aws_iam_policy_document.write_logs: Read complete after 0s [id=1464881512]
+module.compute.aws_ssm_parameter.db_password: Creation complete after 1s [id=/verifactu-trace/db-password]
+module.compute.data.aws_iam_policy_document.read_password: Reading...
+module.compute.data.aws_iam_policy_document.read_password: Read complete after 0s [id=3441058863]
+module.compute.aws_iam_role.app: Creation complete after 1s [id=verifactu-trace-app]
+module.compute.aws_iam_role_policy_attachment.ssm_core: Creating...
+module.compute.aws_iam_role_policy.read_password: Creating...
+module.compute.aws_iam_instance_profile.app: Creating...
+module.compute.aws_iam_role_policy.write_logs: Creating...
+module.cicd.aws_iam_openid_connect_provider.github: Creation complete after 1s [id=arn:aws:iam::529470780070:oidc-provider/token.actions.githubusercontent.com]
+module.cicd.data.aws_iam_policy_document.trust: Reading...
+module.cicd.data.aws_iam_policy_document.permissions: Reading...
+module.cicd.data.aws_iam_policy_document.trust: Read complete after 0s [id=2057726441]
+module.cicd.aws_iam_role.github_actions: Creating...
+module.cicd.data.aws_iam_policy_document.permissions: Read complete after 0s [id=4106191738]
+module.compute.aws_iam_role_policy_attachment.ssm_core: Creation complete after 0s [id=verifactu-trace-app/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+module.compute.aws_iam_role_policy.read_password: Creation complete after 1s [id=verifactu-trace-app:read-db-password]
+module.compute.aws_iam_role_policy.write_logs: Creation complete after 1s [id=verifactu-trace-app:write-container-logs]
+module.cicd.aws_iam_role.github_actions: Creation complete after 1s [id=verifactu-trace-github-actions]
+module.cicd.aws_iam_role_policy.github_actions: Creating...
+module.cicd.aws_iam_role_policy.github_actions: Creation complete after 0s [id=verifactu-trace-github-actions:audit-and-deploy]
+module.network.aws_vpc.main: Creation complete after 3s [id=vpc-05033bf8ffe6ce73e]
+module.network.aws_internet_gateway.main: Creating...
+module.network.aws_route_table.private: Creating...
+module.network.aws_security_group.compute: Creating...
+module.network.aws_subnet.private: Creating...
+module.network.aws_default_security_group.default: Creating...
+module.network.aws_subnet.public: Creating...
+module.network.aws_route_table.private: Creation complete after 1s [id=rtb-084d2c1b4a63fe184]
+module.network.aws_internet_gateway.main: Creation complete after 1s [id=igw-0916adb7d746cf717]
+module.network.aws_route_table.public: Creating...
+module.network.aws_subnet.public: Creation complete after 1s [id=subnet-0eba6ce8b25b37047]
+module.network.aws_subnet.private: Creation complete after 1s [id=subnet-0aa2b62feb273e319]
+module.network.aws_route_table_association.private: Creating...
+module.network.aws_route_table_association.private: Creation complete after 1s [id=rtbassoc-0e2b93822bb7a74b5]
+module.network.aws_route_table.public: Creation complete after 1s [id=rtb-092c645e246a856df]
+module.network.aws_route_table_association.public: Creating...
+module.network.aws_default_security_group.default: Creation complete after 2s [id=sg-0f95654e123aac865]
+module.network.aws_route_table_association.public: Creation complete after 0s [id=rtbassoc-06031fba7b14f3614]
+module.network.aws_security_group.compute: Creation complete after 3s [id=sg-0e353a7f1687e1a37]
+module.network.aws_vpc_security_group_egress_rule.compute_all: Creating...
+module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"]: Creating...
+module.network.aws_vpc_security_group_egress_rule.compute_all: Creation complete after 0s [id=sgr-0d5e9148d1772abb8]
+module.network.aws_vpc_security_group_ingress_rule.app["80-0.0.0.0/0"]: Creation complete after 0s [id=sgr-0ab01b76d85e49757]
+module.compute.aws_iam_instance_profile.app: Creation complete after 6s [id=verifactu-trace-app]
+module.storage.aws_ebs_volume.postgres_data: Still creating... [00m10s elapsed]
+module.storage.aws_ebs_volume.postgres_data: Creation complete after 11s [id=vol-0df5183df24de20bc]
+module.compute.aws_instance.app: Creating...
+module.compute.aws_instance.app: Still creating... [00m10s elapsed]
+module.compute.aws_instance.app: Creation complete after 13s [id=i-0dc57d36ac1ff2170]
+module.compute.aws_volume_attachment.postgres_data: Creating...
+module.compute.aws_volume_attachment.postgres_data: Still creating... [00m10s elapsed]
+module.compute.aws_volume_attachment.postgres_data: Still creating... [00m20s elapsed]
+module.compute.aws_volume_attachment.postgres_data: Creation complete after 21s [id=vai-3096259949]
+
+Apply complete! Resources: 25 added, 0 changed, 0 destroyed.
+
+Outputs:
+
+account_id = "529470780070"
+api_url = "http://13.48.106.210"
+availability_zone = "eu-north-1a"
+compute_security_group_id = "sg-0e353a7f1687e1a37"
+data_volume_id = "vol-0df5183df24de20bc"
+github_actions_role_arn = "arn:aws:iam::529470780070:role/verifactu-trace-github-actions"
+health_urls = [
+  "http://13.48.106.210/health",
+  "http://13.48.106.210/health/document-service",
+  "http://13.48.106.210/health/traceability-service",
+  "http://13.48.106.210/health/submission-service",
+]
+instance_id = "i-0dc57d36ac1ff2170"
+log_group_name = "/verifactu-trace/containers"
+private_subnet_id = "subnet-0aa2b62feb273e319"
+public_ip = "13.48.106.210"
+public_subnet_id = "subnet-0eba6ce8b25b37047"
+region = "eu-north-1"
+vpc_id = "vpc-05033bf8ffe6ce73e"
+
+$ aws ec2 monitor-instances --instance-ids i-0dc57d36ac1ff2170 --region eu-north-1
+{
+    "InstanceMonitorings": [
+        {
+            "InstanceId": "i-0dc57d36ac1ff2170",
+            "Monitoring": {
+                "State": "pending"
+            }
+        }
+    ]
+}
