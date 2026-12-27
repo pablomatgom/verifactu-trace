@@ -5,7 +5,7 @@ Aplicación nativa de la nube para la emisión y la trazabilidad de facturación
 [![CI](https://github.com/pablomatgom/verifactu-trace/actions/workflows/ci.yml/badge.svg)](https://github.com/pablomatgom/verifactu-trace/actions/workflows/ci.yml)
 [![Docker](https://github.com/pablomatgom/verifactu-trace/actions/workflows/docker.yml/badge.svg)](https://github.com/pablomatgom/verifactu-trace/actions/workflows/docker.yml)
 
-> **Estado:** Hito 1 completado. Hito 2 (empaquetado cloud native, entorno local e integración continua) completado en la versión `v0.2.0`: los 16 casos de uso están implementados, el sistema completo se levanta con Docker Compose y el CI valida el código y publica las imágenes. Las decisiones del hito están en [`docs/hito2.md`](docs/hito2.md). Hito 3 (infraestructura como código con Terraform en AWS y verificación del patrón *Reconciler*) completado en la versión `v0.3.0`: la infraestructura se define en [`infra/`](infra/) con tres módulos (red, almacenamiento y cómputo), se crea y se destruye con Terraform, y el experimento de deriva y reconciliación está documentado más abajo, en [Infraestructura en AWS](#infraestructura-en-aws). Las decisiones del hito están en [`docs/hito3.md`](docs/hito3.md). Hito 4 (despliegue continuo, auditoría automática del patrón *Reconciler* y seguridad) completado en la versión `v0.4.0`: un *gateway* de nginx es el único punto de entrada, el workflow `cd.yml` despliega en AWS tras cada merge a `main` y se detiene si la infraestructura se ha desviado del código, el pipeline se autentica con OIDC y un rol de mínimo privilegio, y la región queda restringida a la UE. La versión añade también una [interfaz web](docs/web-ui.md) para consultar y gestionar los documentos. Las decisiones del hito están en [`docs/hito4.md`](docs/hito4.md).
+> **Estado:** Hito 1 completado. Hito 2 (empaquetado cloud native, entorno local e integración continua) completado en la versión `v0.2.0`: los 16 casos de uso están implementados, el sistema completo se levanta con Docker Compose y el CI valida el código y publica las imágenes. Las decisiones del hito están en [`docs/hito2.md`](docs/hito2.md). Hito 3 (infraestructura como código con Terraform en AWS y verificación del patrón *Reconciler*) completado en la versión `v0.3.0`: la infraestructura se define en [`infra/`](infra/) con tres módulos (red, almacenamiento y cómputo), se crea y se destruye con Terraform, y el experimento de deriva y reconciliación está documentado más abajo, en [Infraestructura en AWS](#infraestructura-en-aws). Las decisiones del hito están en [`docs/hito3.md`](docs/hito3.md). Hito 4 (despliegue continuo, auditoría automática del patrón *Reconciler* y seguridad) completado en la versión `v0.4.0`: un *gateway* de nginx es el único punto de entrada, el workflow `cd.yml` despliega en AWS tras cada merge a `main` y se detiene si la infraestructura se ha desviado del código, el pipeline se autentica con OIDC y un rol de mínimo privilegio, y la región queda restringida a la UE. La versión añade también una [interfaz web](docs/web-ui.md) para consultar y gestionar los documentos. Las decisiones del hito están en [`docs/hito4.md`](docs/hito4.md). Hito 5 (observabilidad, pruebas de carga y release final) completado en la versión `v1.0.0`: los servicios informan de su salud con sus dependencias, los cinco contenedores escriben logs JSON con un identificador de petición que se sigue en CloudWatch, y una campaña de carga en AWS midió una capacidad de unas 80 peticiones por segundo y cómo falla y se recupera el sistema bajo sobrecarga. Las decisiones del hito están en [`docs/hito5.md`](docs/hito5.md).
 
 ## Índice
 
@@ -17,9 +17,13 @@ Aplicación nativa de la nube para la emisión y la trazabilidad de facturación
 6. [Desarrollo local](#desarrollo-local)
 7. [Integración continua](#integración-continua)
 8. [Infraestructura en AWS](#infraestructura-en-aws)
-9. [Documentación](#documentación)
-10. [Gestión del proyecto](#gestión-del-proyecto)
-11. [Licencia](#licencia)
+9. [Observabilidad](#observabilidad)
+10. [Pruebas de carga](#pruebas-de-carga)
+11. [Guía de despliegue](#guía-de-despliegue)
+12. [Aplicación en vivo](#aplicación-en-vivo)
+13. [Documentación](#documentación)
+14. [Gestión del proyecto](#gestión-del-proyecto)
+15. [Licencia](#licencia)
 
 ## Descripción del dominio y casos de uso
 
@@ -311,6 +315,8 @@ services/
 ├── traceability-service/    # puerto 8002 (interno)
 └── submission-service/      # puerto 8003 (interno)
 infra/                       # infraestructura en la nube con Terraform
+loadtest/                    # pruebas de carga con k6: script, perfiles y campaña
+docs/                        # documentación por tema y por hito, y las evidencias
 ```
 
 Cada servicio es una aplicación FastAPI independiente con su código en `app/`, sus pruebas en `tests/` y sus dependencias en `requirements.txt`. La infraestructura en AWS se define en `infra/` (ver [`docs/terraform.md`](docs/terraform.md)). `requirements-dev.txt` agrupa las de los tres servicios y las herramientas de desarrollo, y `ruff.toml` la configuración común del linter.
@@ -410,6 +416,7 @@ Al mergear a `main`, o al subir un tag `v*`, `docker.yml` publica una imagen por
 | `0.2.0` | Al subir el tag `v0.2.0` (la versión del Hito 2) |
 | `0.3.0` | Al subir el tag `v0.3.0` (la versión del Hito 3) |
 | `0.4.0` | Al subir el tag `v0.4.0` (la versión del Hito 4) |
+| `1.0.0` | Al subir el tag `v1.0.0` (la versión final, la del Hito 5) |
 
 En un pull request la imagen se construye para comprobar que el Dockerfile funciona, pero **no se publica**.
 
@@ -517,6 +524,103 @@ Para comprobar que no queda nada que genere costes, se consulta a EC2 por la eti
 
 El desarrollo del experimento y las observaciones están en [`docs/hito3.md`](docs/hito3.md#experimento-del-patrón-reconciler), y cómo crear y destruir la infraestructura paso a paso, en [`docs/hito3.md`](docs/hito3.md#cómo-crear-y-destruir-la-infraestructura).
 
+## Observabilidad
+
+Cada servicio informa de su estado y deja un rastro que se puede seguir de una petición a otra. El detalle, con las decisiones y sus límites, está en [`docs/observabilidad.md`](docs/observabilidad.md).
+
+- **Salud con dependencias.** `GET /health` de `document-service`, `traceability-service` y `submission-service` comprueba PostgreSQL y Redis. Responde `200` con el estado de cada una, o `503` con `detail` indicando cuál falla (`redis`, `database` o `database, redis`).
+- **Logs en JSON.** Los cinco contenedores del sistema escriben una línea JSON por `stdout`, con `timestamp`, `level`, `service`, `message` y, durante una petición, su `request_id`: los tres servicios (también las migraciones de Alembic y uvicorn) y las dos instancias de nginx (gateway e interfaz web). No se registran la IP, la *query string*, las cabeceras ni el cuerpo de las peticiones, porque pueden contener el nombre o el NIF de un cliente.
+- **Un identificador por petición.** El gateway genera un `X-Request-Id` (o respeta el del cliente si es válido), lo pasa a los servicios, y estos lo escriben en sus logs, lo devuelven en la respuesta y se lo pasan entre sí. Con un solo valor se sigue una petición por el gateway y por los servicios.
+- **En la consola de AWS.** En la instancia, Docker envía esos logs a CloudWatch Logs (grupo `/verifactu-trace/containers`, en la UE, 7 días de retención), donde se buscan con Logs Insights:
+
+  ```
+  fields @timestamp, service, method, path, status
+  | filter request_id = "292e64a94a4c7687d9f1269b1c6a0718"
+  | sort @timestamp asc
+  ```
+
+  La [captura](docs/evidencias/hito5/14-cloudwatch-insights-request-id.pdf) de esa consulta enseña una petición `POST /api/v1/invoices` pasando por el gateway y por `document-service`.
+
+El CI comprueba que todas las líneas de log son JSON válido, que ninguna lleva la *query string* de una petición, y que los servicios responden `503` con `"detail":"redis"` si se para Redis y se recuperan al arrancarlo.
+
+## Pruebas de carga
+
+El script [`loadtest/script.js`](loadtest/script.js), de [k6](https://k6.io/), simula usuarios de la interfaz web: el 20 % de las iteraciones emite un pedido, un albarán y una factura, y el resto consulta. Tiene cuatro perfiles (`smoke`, `normal`, `peak` y `overload`) con umbrales de p95, p99 y tasa de errores, y se ejecuta con un solo comando:
+
+```bash
+sh loadtest/run.sh normal                    # contra el sistema local (make up)
+sh loadtest/campaign.sh http://<ip> smoke normal peak overload    # la campaña completa contra una URL
+```
+
+La campaña se hizo el 27 de diciembre de 2026 contra una instancia `t3.small` de AWS (`eu-north-1`), con k6 desde un equipo doméstico en España:
+
+| Perfil | Usuarios | Peticiones/s | p95 | p99 | Fallos |
+|---|---|---|---|---|---|
+| `normal` | 10 | 21,8 | 96 ms | 118 ms | 0 % |
+| `peak` | 50 | 82,7 | 396 ms | 595 ms | 0 % |
+| `overload` | 400 | 104,6 | 2,08 s | 4,17 s | 13,4 % |
+
+- **La capacidad es de unas 80 peticiones por segundo, y la limita la CPU.** `peak` cumple los umbrales con poco margen: el p95 está al 79 % del máximo. `document-service` usa el 84 % de la CPU con un solo proceso, y PostgreSQL el 55 %, sobre 2 vCPU.
+- **Bajo sobrecarga falla rechazando, no cayéndose.** Los servicios devuelven `503` con `Retry-After` a lo que no caben (un limitador de concurrencia por servicio, a 12 peticiones a la vez), sin ningún `500`. Al terminar, el panel mostraba 7.549 facturas y 7.549 envíos a la AEAT aceptados, con la numeración sin huecos, y el sistema volvió a responder con normalidad sin reiniciar nada.
+- **La prueba encontró un fallo real**: tras una sobrecarga, `document-service` no se recuperaba solo. Era una cola entre las conexiones de la base de datos y los hilos del servidor, y el limitador de concurrencia la evita (ver [`docs/carga.md`](docs/carga.md#un-fallo-que-encontró-la-prueba-el-servicio-no-se-recuperaba)).
+
+El análisis completo (créditos de CPU, comparación con las medidas locales, qué se haría para aguantar más y las limitaciones del método) está en [`docs/carga.md`](docs/carga.md), y las evidencias, en [`docs/evidencias/hito5/`](docs/evidencias/hito5/README.md).
+
+## Guía de despliegue
+
+El sistema se despliega en AWS con Terraform y, después, se actualiza solo con cada merge. Hay dos formas de empezar.
+
+**Requisitos previos** (una sola vez): Terraform 1.10 o superior, la AWS CLI, un usuario IAM con su clave guardada en el perfil `verifactu`, y el bucket de S3 del estado (se crea con los comandos de [`docs/aws.md`](docs/aws.md)). Para el CD, además, los secretos de GitHub `AWS_ROLE_ARN` y `DB_PASSWORD` y la variable `CD_ENABLED` (ver [`docs/cd.md`](docs/cd.md)).
+
+1. **Credenciales y contraseña** (valen solo para esa terminal; la contraseña tiene al menos 12 caracteres, solo letras y dígitos):
+
+   ```bash
+   export AWS_PROFILE=verifactu
+   export TF_VAR_db_password=<contraseña>
+   cd infra
+   ```
+
+2. **Crear la infraestructura.** `terraform plan` debe decir `Plan: 25 to add`:
+
+   ```bash
+   terraform init
+   terraform plan
+   terraform apply          # escribe yes
+   ```
+
+3. **Comprobar el sistema.** La instancia tarda unos 5 minutos en instalar Docker y descargar las imágenes:
+
+   ```bash
+   API=$(terraform output -raw api_url)
+   curl "$API/health/document-service"     # 200 con las dependencias en "ok"
+   # La interfaz web está en $API/ui/
+   ```
+
+4. **Actualizar la versión.** Con `CD_ENABLED=true`, cada merge a `main` con el CI en verde ejecuta [`cd.yml`](.github/workflows/cd.yml): audita la infraestructura (`terraform plan -detailed-exitcode`) y, si no hay deriva, despliega las imágenes de ese commit por Systems Manager. También se puede lanzar a mano: `gh workflow run cd.yml --ref main`.
+
+5. **Observar y medir.** Los logs están en CloudWatch (ver [Observabilidad](#observabilidad)) y la carga se lanza con `loadtest/campaign.sh` (ver [Pruebas de carga](#pruebas-de-carga)).
+
+6. **Destruir.** La instancia cuesta mientras exista. Antes de destruir, pon `CD_ENABLED` en `false` (`gh variable set CD_ENABLED --body false`) para que el CD no falle sin infraestructura, y recoge lo que necesites: `terraform destroy` borra también los logs de CloudWatch.
+
+   ```bash
+   terraform destroy        # escribe yes: Destroy complete! Resources: 25 destroyed
+   aws ec2 describe-instances --region eu-north-1 --query "Reservations[].Instances[].[InstanceId,State.Name]" --output text
+   aws ec2 describe-volumes --region eu-north-1 --query "Volumes[].VolumeId" --output text
+   terraform state list
+   ```
+
+   La instancia puede aparecer como `terminated` durante un rato; el resto debe salir vacío.
+
+Los diagramas de lo que se despliega están en [`docs/despliegue.md`](docs/despliegue.md), el código de `infra/` explicado en [`docs/terraform.md`](docs/terraform.md), y el paso a paso con sus comprobaciones en [`docs/hito3.md`](docs/hito3.md#cómo-crear-y-destruir-la-infraestructura). La [salida real](docs/evidencias/hito5/01-apply.txt) del `apply` y del [`destroy`](docs/evidencias/hito5/18-destroy.txt) de la campaña final está en las evidencias.
+
+## Aplicación en vivo
+
+La infraestructura de AWS **está apagada**: se destruye al terminar cada sesión de trabajo para no pagar por una instancia que nadie usa, y la API no tiene autenticación (queda fuera del alcance del proyecto, ver [Limitaciones](docs/seguridad.md#limitaciones)), así que no se deja una dirección pública abierta a Internet con datos de prueba. Por eso no hay una URL que funcione hoy. Lo que hay en su lugar:
+
+- **La aplicación funcionando en AWS**, con las capturas tomadas durante la campaña de carga del 27 de diciembre de 2026: el [panel](docs/evidencias/hito5/17-interfaz-web-panel.pdf) y el [listado de facturas](docs/evidencias/hito5/17b-interfaz-web-documentos.pdf) en la URL pública, con 7.549 facturas emitidas y 7.549 envíos aceptados tras la carga. La dirección era `http://13.48.106.210/ui/`, ya destruida.
+- **La aplicación en local, en un minuto.** Con Docker, `make up` levanta el sistema completo y la interfaz queda en <http://localhost:8080/ui/> (ver [Desarrollo local](#desarrollo-local)).
+- **La aplicación en AWS, en unos 5 minutos.** Siguiendo la [guía de despliegue](#guía-de-despliegue), `terraform output api_url` da la dirección pública y la interfaz está en esa dirección más `/ui/`.
+
 ## Documentación
 
 Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos tipos de documentos: los **temáticos**, que explican cómo funciona una parte del sistema y se actualizan en varios hitos, y los **de cada hito**, que recogen sus decisiones y sus evidencias.
@@ -546,6 +650,7 @@ Documentación adicional del proyecto, en la carpeta [`docs/`](docs/). Hay dos t
 | **Hito 2**: empaquetado cloud native, entorno local e integración continua | [`docs/hito2.md`](docs/hito2.md): justificación del gestor de tareas, la biblioteca de aserciones, el marco de pruebas y el sistema de CI, y qué lógica de negocio se prueba | [`docs/evidencias/hito2/`](docs/evidencias/hito2/README.md): salida de los comandos y capturas de la CI, GHCR y SonarCloud |
 | **Hito 3**: infraestructura como código en AWS | [`docs/hito3.md`](docs/hito3.md): elección del proveedor y de la persistencia, con sus alternativas, y las decisiones de las capas de red, almacenamiento y cómputo, el experimento del *Reconciler* y cómo crear y destruir la infraestructura | [`docs/evidencias/hito3/`](docs/evidencias/hito3/README.md): salida de los comandos y capturas del experimento del patrón *Reconciler* y del apagado de la infraestructura |
 | **Hito 4**: despliegue continuo, reconciliación automatizada y seguridad | [`docs/hito4.md`](docs/hito4.md): el flujo de despliegue completo, la estrategia de actualización, la auditoría del *Reconciler* en el pipeline, el rol de IAM con OIDC y los secretos, la región de la UE y el RGPD, y dónde se cumple cada entregable | [`docs/evidencias/hito4/`](docs/evidencias/hito4/README.md): logs del CD con y sin deriva, política del rol, región y cifrado de los recursos, y la búsqueda de secretos en los logs |
+| **Hito 5**: observabilidad, pruebas de carga y release final | [`docs/hito5.md`](docs/hito5.md): las decisiones de salud, logs y pruebas de carga, qué salió mal y dónde se cumple cada entregable | [`docs/evidencias/hito5/`](docs/evidencias/hito5/README.md): salidas de comandos, métricas, resultados de k6 y capturas de la consola de AWS y de la interfaz web |
 
 ## Gestión del proyecto
 
